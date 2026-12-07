@@ -1,0 +1,12 @@
+{
+  "_aviso": "Arquivo de EXEMPLO com valores FICTICIOS. Nao use em producao e nunca inclua chaves privadas ou segredos.",
+  "AWS_REGION": "us-east-1",
+  "SELLER_BASE_URL": "http://localhost:4021",
+  "SELLER_PAY_TO": "0x0000000000000000000000000000000000000001",
+  "X402_FACILITATOR_URL": "https://x402.org/facilitator",
+  "X402_NETWORK": "eip155:84532",
+  "BUYER_KMS_KEY_ID": "arn:aws:kms:us-east-1:123456789012:key/00000000-0000-0000-0000-000000000000",
+  "BEDROCK_MODEL_ID": "<id-do-modelo>",
+  "TETO_PADRAO_USDC": "0.05",
+  "TETO_MAXIMO_USDC": "1.00"
+}
