@@ -11,18 +11,26 @@
     "infra"
   ],
   "scripts": {
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "format": "prettier --write --no-error-on-unmatched-pattern \"packages/**\" \"infra/**\" \"config/**\" \"docs/**\" \"scripts/**\" \"*.{json,js,ts,md}\"",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern \"packages/**\" \"infra/**\" \"config/**\" \"docs/**\" \"scripts/**\" \"*.{json,js,ts,md}\"",
+    "lint": "eslint --no-error-on-unmatched-pattern \"packages/**\" \"infra/**\" \"scripts/**\" \"*.{js,ts}\"",
+    "lint:fix": "eslint --no-error-on-unmatched-pattern --fix \"packages/**\" \"infra/**\" \"scripts/**\" \"*.{js,ts}\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "synth": "npm run synth -w infra --if-present",
+    "synth": "node -e \"import('node:fs').then(fs=>{if(fs.existsSync('infra/package.json'))import('node:child_process').then(cp=>cp.execSync('npm run synth -w infra',{stdio:'inherit'}))})\"",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run synth"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/node": "26.6.11",
-    "typescript": "7.0.2"
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
   }
 }
