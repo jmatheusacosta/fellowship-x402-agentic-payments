@@ -1,0 +1,20 @@
+{
+  "name": "@app/infra",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cdk": "cdk",
+    "synth": "cdk synth --quiet",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "aws-cdk": "2.1149.0",
+    "tsx": "4.23.15"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.278.0",
+    "cdk-nag": "3.1.0",
+    "constructs": "10.8.1"
+  }
+}
