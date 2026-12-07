@@ -1,0 +1,60 @@
+# Camada 1: local. Pega o problema antes do push, onde e mais barato.
+#   pre-commit install --install-hooks -t pre-commit -t commit-msg
+#   (ou com uv: uvx pre-commit install --install-hooks -t pre-commit -t commit-msg)
+# Revs fixadas; atualize com `pre-commit autoupdate --freeze` (troca tag por SHA).
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+fail_fast: false
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+      - id: detect-private-key
+
+  # Segredos: gitleaks aqui + push protection do GitHub no servidor.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Mensagem de commit no padrao Conventional Commits.
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+
+  # Workflows do GitHub Actions: pinning, permissoes, injecao.
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        language_version: python3.12
+
+  # Monorepo (TypeScript): usa as versoes travadas no package-lock (rode `npm ci` na raiz antes).
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        entry: npx --no-install prettier --write --ignore-unknown
+        language: system
+        types_or: [javascript, ts, tsx, json, markdown]
+      - id: eslint
+        name: eslint
+        entry: npx --no-install eslint --fix
+        language: system
+        files: \.(ts|tsx|js)$
+      - id: tsc
+        name: tsc --noEmit
+        entry: npm run --silent typecheck
+        language: system
+        files: \.ts$
+        pass_filenames: false
