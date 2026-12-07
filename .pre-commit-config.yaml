@@ -52,6 +52,7 @@ repos:
         entry: npx --no-install eslint --fix
         language: system
         files: \.(ts|tsx|js)$
+        exclude: ^\.semgrep/
       - id: tsc
         name: tsc --noEmit
         entry: npm run --silent typecheck
