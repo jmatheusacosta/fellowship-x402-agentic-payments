@@ -1,0 +1,8 @@
+# Substitui os padrões do Semgrep, então repetimos os principais aqui.
+node_modules/
+dist/
+cdk.out/
+coverage/
+*.min.js
+# Fixtures de teste das regras contêm violações propositais.
+.semgrep/*.ts
