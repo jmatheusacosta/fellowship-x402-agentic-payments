@@ -12,3 +12,4 @@ export * from './regras/catalogo.js';
 export * from './regras/cupons.js';
 export * from './regras/frete.js';
 export * from './regras/preco-final.js';
+export * from './ofertas.js';
