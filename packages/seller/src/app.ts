@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { ConfigSeller } from './config.js';
 import { registrarErros } from './erros.js';
+import { criarRotasAgregador } from './rotas/agregador.js';
 import { criarRotasGratuitas } from './rotas/gratuitas.js';
 
 export interface DependenciasSeller {
@@ -40,6 +41,7 @@ export function criarApp(deps: DependenciasSeller): Hono {
 
   registrarErros(app);
   app.route('/', criarRotasGratuitas({ config: deps.config, relogio }));
+  app.route('/', criarRotasAgregador({ config: deps.config, relogio }));
 
   return app;
 }
