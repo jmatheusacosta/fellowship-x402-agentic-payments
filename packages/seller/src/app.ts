@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import type { ConfigSeller } from './config.js';
 import { registrarErros } from './erros.js';
 import { criarRotasAgregador } from './rotas/agregador.js';
+import { criarRotasEntregas } from './rotas/entregas.js';
 import { criarRotasGratuitas } from './rotas/gratuitas.js';
 import { criarRotasLoja } from './rotas/loja.js';
 
@@ -44,6 +45,7 @@ export function criarApp(deps: DependenciasSeller): Hono {
   app.route('/', criarRotasGratuitas({ config: deps.config, relogio }));
   app.route('/', criarRotasAgregador({ config: deps.config, relogio }));
   app.route('/', criarRotasLoja({ config: deps.config, relogio }));
+  app.route('/', criarRotasEntregas());
 
   return app;
 }
