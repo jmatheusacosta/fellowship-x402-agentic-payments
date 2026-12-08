@@ -1,0 +1,45 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import type { ConfigSeller } from './config.js';
+import { registrarErros } from './erros.js';
+import { criarRotasGratuitas } from './rotas/gratuitas.js';
+
+export interface DependenciasSeller {
+  config: ConfigSeller;
+  relogio?: () => Date;
+}
+
+/** Monta o app Hono completo do seller com CORS, logs estruturados e rotas. */
+export function criarApp(deps: DependenciasSeller): Hono {
+  const relogio = deps.relogio ?? (() => new Date());
+  const app = new Hono();
+
+  app.use(
+    '*',
+    cors({
+      origin: '*',
+      allowMethods: ['GET', 'POST', 'OPTIONS'],
+      allowHeaders: ['Content-Type', 'PAYMENT-SIGNATURE', 'Authorization'],
+      exposeHeaders: ['PAYMENT-REQUIRED', 'PAYMENT-RESPONSE'],
+    }),
+  );
+
+  app.use('*', async (c, next) => {
+    const inicio = Date.now();
+    await next();
+    console.log(
+      JSON.stringify({
+        evento: 'http_requisicao',
+        metodo: c.req.method,
+        caminho: c.req.path,
+        status: c.res.status,
+        duracaoMs: Date.now() - inicio,
+      }),
+    );
+  });
+
+  registrarErros(app);
+  app.route('/', criarRotasGratuitas({ config: deps.config, relogio }));
+
+  return app;
+}
