@@ -119,6 +119,7 @@ export type AgregadorCuponsQuery = z.infer<typeof AgregadorCuponsQuerySchema>;
 export type LojaCuponsAplicaveisReq = z.infer<typeof LojaCuponsAplicaveisReqSchema>;
 export type EntregasCotacoesReq = z.infer<typeof EntregasCotacoesReqSchema>;
 export type ProdutoCatalogo = z.infer<typeof ProdutoCatalogoSchema>;
+export type CupomPublicoResp = z.infer<typeof CupomPublicoRespSchema>;
 export type AgregadorCuponsResp = z.infer<typeof AgregadorCuponsRespSchema>;
 export type LojaCuponsAplicaveisResp = z.infer<typeof LojaCuponsAplicaveisRespSchema>;
 export type EntregasCotacoesResp = z.infer<typeof EntregasCotacoesRespSchema>;

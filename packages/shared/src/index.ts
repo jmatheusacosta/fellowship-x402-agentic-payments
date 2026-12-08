@@ -7,3 +7,7 @@ export * from './dados/lojas.js';
 export * from './dados/produtos.js';
 export * from './dados/cupons.js';
 export * from './dados/fretes.js';
+export * from './regras/regiao.js';
+export * from './regras/catalogo.js';
+export * from './regras/cupons.js';
+export * from './regras/frete.js';
