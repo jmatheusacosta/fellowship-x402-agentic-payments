@@ -1,0 +1,22 @@
+{
+  "name": "@app/seller",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/local.ts",
+    "start": "tsx src/local.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@app/shared": "*",
+    "@hono/aws-lambda": "1.0.2",
+    "@hono/node-server": "2.1.11",
+    "hono": "5.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "8.10.164",
+    "tsx": "4.23.15"
+  }
+}
