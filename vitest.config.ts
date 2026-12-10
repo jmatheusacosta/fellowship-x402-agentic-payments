@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     projects: ['packages/*', 'infra'],
+    // CDK synth e bundling esbuild são intensivos em CPU; timeout maior evita flakiness na CI.
+    testTimeout: 30_000,
     coverage: {
       provider: 'v8',
       include: ['packages/*/src/**/*.ts', 'infra/lib/**/*.ts'],
