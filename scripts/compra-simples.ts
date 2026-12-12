@@ -73,6 +73,10 @@ async function main(): Promise<void> {
   const corpo: unknown = await resposta.json();
   const cabecalhoResp = resposta.headers.get('payment-response');
   const liquidacao = cabecalhoResp ? decodePaymentResponseHeader(cabecalhoResp) : null;
+  const cabecalhoReq = resposta.headers.get('payment-required');
+  const reqDecodificado: unknown = cabecalhoReq
+    ? JSON.parse(Buffer.from(cabecalhoReq, 'base64').toString('utf8'))
+    : null;
 
   console.log(
     JSON.stringify(
@@ -81,6 +85,8 @@ async function main(): Promise<void> {
         buyer: contaKms.address,
         txHash: liquidacao?.transaction ?? null,
         explorer: liquidacao?.transaction ? urlExplorer(liquidacao.transaction) : null,
+        liquidacao,
+        ...(resposta.status !== 200 && reqDecodificado ? { paymentRequired: reqDecodificado } : {}),
         dados: corpo,
       },
       null,
