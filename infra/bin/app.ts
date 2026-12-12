@@ -20,11 +20,17 @@ const env = {
 
 new FundacaoStack(app, 'Fundacao', { env });
 
+const cdpSsmParamName = contextoTexto('cdpSsmParamName', '');
+const facilitatorUrlPadrao = cdpSsmParamName
+  ? 'https://api.cdp.coinbase.com/platform/v2/x402'
+  : 'https://x402.org/facilitator';
+
 new SellerStack(app, 'SellerStack', {
   env,
   sellerPayTo: contextoTexto('sellerPayTo', '0x0000000000000000000000000000000000000001'),
-  facilitatorUrl: contextoTexto('facilitatorUrl', 'https://x402.org/facilitator'),
+  facilitatorUrl: contextoTexto('facilitatorUrl', facilitatorUrlPadrao),
   x402Network: contextoTexto('x402Network', 'eip155:84532'),
+  ...(cdpSsmParamName ? { cdpSsmParamName } : {}),
 });
 
 const principalDev = contextoTexto('principalDev', '');

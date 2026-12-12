@@ -10,6 +10,7 @@ import {
 } from 'aws-cdk-lib';
 import { CorsHttpMethod, HttpApi, HttpMethod, type CfnStage } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
@@ -19,6 +20,8 @@ export interface SellerStackProps extends StackProps {
   sellerPayTo: string;
   facilitatorUrl: string;
   x402Network: string;
+  /** Nome de parâmetro SSM SecureString (ex.: `/x402/seller/cdp-credentials`) com credenciais CDP. */
+  cdpSsmParamName?: string;
 }
 
 export class SellerStack extends Stack {
@@ -53,8 +56,27 @@ export class SellerStack extends Stack {
         SELLER_PAY_TO: props.sellerPayTo,
         X402_FACILITATOR_URL: props.facilitatorUrl,
         X402_NETWORK: props.x402Network,
+        ...(props.cdpSsmParamName ? { CDP_SSM_PARAM_NAME: props.cdpSsmParamName } : {}),
       },
     });
+
+    if (props.cdpSsmParamName) {
+      if (!props.cdpSsmParamName.startsWith('/')) {
+        throw new Error('cdpSsmParamName deve começar com "/" (ex.: /x402/seller/cdp-credentials)');
+      }
+      fn.addToRolePolicy(
+        new PolicyStatement({
+          actions: ['ssm:GetParameter'],
+          resources: [
+            this.formatArn({
+              service: 'ssm',
+              resource: 'parameter',
+              resourceName: props.cdpSsmParamName.slice(1),
+            }),
+          ],
+        }),
+      );
+    }
 
     // A role padrão da Lambda usa AWSLambdaBasicExecutionRole apenas para gravar logs no CloudWatch.
     if (fn.role) {

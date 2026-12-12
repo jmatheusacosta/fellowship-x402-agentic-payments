@@ -21,6 +21,34 @@ Substitua `0xSEU_ENDERECO_PUBLICO` pelo seu endereço público de recebimento:
 npx --workspace=@app/infra cdk deploy SellerStack -c sellerPayTo=0xSEU_ENDERECO_PUBLICO
 ```
 
+### Facilitador oficial Coinbase CDP (recomendado)
+
+Caso o facilitador público (`https://x402.org/facilitator`) esteja sem gás na Base Sepolia, use o facilitador oficial da **Coinbase Developer Platform (CDP)** (`https://api.cdp.coinbase.com/platform/v2/x402`, 1.000 liquidações/mês grátis).
+
+1. Crie uma **Secret API Key** gratuita em [https://portal.cdp.coinbase.com/](https://portal.cdp.coinbase.com/) (`API Keys` → `Create API key`).
+2. **Nunca** salve a chave no repositório nem em contexto CDK. Grave as credenciais em um parâmetro `SecureString` no **AWS SSM Parameter Store** (gratuito no tier Standard):
+
+```powershell
+$credenciais = (@{ apiKeyId = "SEU_CDP_API_KEY_ID"; apiKeySecret = "SEU_CDP_API_KEY_SECRET" } | ConvertTo-Json -Compress)
+aws ssm put-parameter `
+  --name "/x402/seller/cdp-credentials" `
+  --type SecureString `
+  --value ($credenciais -replace '"', '\"') `
+  --overwrite `
+  --profile joao_fellowship
+```
+
+3. Faça o deploy da `SellerStack` apontando para o nome do parâmetro (a stack ajusta automaticamente `X402_FACILITATOR_URL` para a CDP e concede `ssm:GetParameter` restrito apenas a esse ARN):
+
+```powershell
+npx --workspace=@app/infra cdk deploy SellerStack `
+  -c sellerPayTo=0xSEU_ENDERECO_PUBLICO `
+  -c cdpSsmParamName=/x402/seller/cdp-credentials `
+  --profile joao_fellowship
+```
+
+> Para testar **localmente** sem deploy, defina `CDP_API_KEY_ID` e `CDP_API_KEY_SECRET` na sessão do PowerShell antes de iniciar `npm run start --workspace=@app/seller`.
+
 Ao final, copie o output `SellerApiUrl` exibido no terminal (ex.: `https://abc123.execute-api.us-east-1.amazonaws.com`).
 
 ## 3. Validar ofertas HTTP 402 na AWS
