@@ -11,11 +11,15 @@
   },
   "dependencies": {
     "@app/shared": "*",
+    "@aws-sdk/client-dynamodb": "3.1189.0",
     "@aws-sdk/client-kms": "3.1189.0",
     "@aws-sdk/client-sts": "3.1189.0",
     "@x402/core": "2.33.0",
     "@x402/evm": "2.33.0",
     "@x402/fetch": "2.34.0",
     "viem": "2.58.13"
+  },
+  "devDependencies": {
+    "aws-sdk-client-mock": "4.1.0"
   }
 }

@@ -313,4 +313,50 @@ describe('criarFetchPagador', () => {
       saldo.tetoAtomico,
     );
   });
+
+  it('libera reserva se a assinatura falhar em onPaymentCreationFailure e propaga erro de rede', async () => {
+    const { conta, signTypedDataSpy } = criarContaEspia();
+    signTypedDataSpy.mockRejectedValueOnce(new Error('KMS indisponível'));
+    const ledger = new LedgerOrcamentoMemoria();
+    const eventos = new RegistroEventosMemoria();
+    await ledger.iniciar('t7', 50_000n);
+
+    const fetchMock = vi.fn<typeof fetch>((input) => {
+      const req = input instanceof Request ? input : new Request(input);
+      return Promise.resolve(montar402(req.url, '20000'));
+    });
+
+    const fetchPago = criarFetchPagador({
+      conta,
+      ledger,
+      eventos,
+      tarefaId: 't7',
+      fornecedores: FORNECEDORES,
+      fetchImpl: fetchMock,
+    });
+
+    await expect(fetchPago(`${SELLER_URL}/entregas/cotacoes`, { method: 'POST' })).rejects.toThrow(
+      'Failed to create payment payload',
+    );
+
+    expect(await ledger.saldo('t7')).toEqual({
+      tetoAtomico: 50_000n,
+      disponivelAtomico: 50_000n,
+      reservadoAtomico: 0n,
+      gastoAtomico: 0n,
+    });
+
+    const fetchRedeErro = vi.fn<typeof fetch>(() => Promise.reject(new Error('Falha de rede')));
+    const fetchPagoRede = criarFetchPagador({
+      conta,
+      ledger,
+      eventos,
+      tarefaId: 't7',
+      fornecedores: FORNECEDORES,
+      fetchImpl: fetchRedeErro,
+    });
+    await expect(
+      fetchPagoRede(`${SELLER_URL}/entregas/cotacoes`, { method: 'POST' }),
+    ).rejects.toThrow('Falha de rede');
+  });
 });
