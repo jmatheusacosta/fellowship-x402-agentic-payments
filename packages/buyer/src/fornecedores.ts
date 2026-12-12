@@ -15,7 +15,10 @@ export function criarFornecedoresConfiaveis(
   sellerBaseUrl: string,
   payToEsperado: `0x${string}`,
 ): FornecedorConfiavel[] {
-  const baseLimpa = sellerBaseUrl.replace(/\/+$/, '');
+  let baseLimpa = sellerBaseUrl;
+  while (baseLimpa.endsWith('/')) {
+    baseLimpa = baseLimpa.slice(0, -1);
+  }
   return OFERTAS_PAGAS.map((oferta) => ({
     id: oferta.id,
     url: `${baseLimpa}${oferta.caminho}`,
