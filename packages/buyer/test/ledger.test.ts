@@ -84,5 +84,25 @@ describe('orcamento/ledger-memoria', () => {
     const lista = await eventos.listar('t1');
     expect(lista).toHaveLength(1);
     expect(lista[0]?.tipo).toBe('PAGAMENTO_AUTORIZADO');
+    expect(await eventos.listar('sem-eventos')).toEqual([]);
+  });
+
+  it('rejeita operações inválidas no ledger em memória', async () => {
+    const ledger = new LedgerOrcamentoMemoria();
+    expect(() => ledger.iniciar('t-neg', -1n)).toThrow();
+    await ledger.iniciar('t-dup', 10_000n);
+    expect(() => ledger.iniciar('t-dup', 10_000n)).toThrow();
+    expect(() => ledger.reservar('t-dup', 'seller', 0n)).toThrow();
+    expect(() => ledger.saldo('t-inexistente')).toThrow();
+    expect(() => ledger.confirmar('t-dup', 'r-inexistente', '0x1')).toThrow();
+    expect(() => ledger.liberar('t-dup', 'r-inexistente')).toThrow();
+
+    const r1 = await ledger.reservar('t-dup', 'seller', 5_000n);
+    expect(r1.ok).toBe(true);
+    if (r1.ok) {
+      await ledger.confirmar('t-dup', r1.reservaId, '0x1');
+      expect(() => ledger.confirmar('t-dup', r1.reservaId, '0x2')).toThrow();
+      expect(() => ledger.liberar('t-dup', r1.reservaId)).toThrow();
+    }
   });
 });
