@@ -2,18 +2,28 @@
 import { App, Validations } from 'aws-cdk-lib';
 import { AwsSolutionsChecks } from 'cdk-nag';
 import { FundacaoStack } from '../lib/fundacao-stack.js';
+import { SellerStack } from '../lib/seller-stack.js';
 
 const app = new App();
 
-const regiaoContexto: unknown = app.node.tryGetContext('regiao');
-const regiao =
-  typeof regiaoContexto === 'string' && regiaoContexto.length > 0 ? regiaoContexto : 'us-east-1';
+function contextoTexto(chave: string, padrao: string): string {
+  const valor: unknown = app.node.tryGetContext(chave);
+  return typeof valor === 'string' && valor.length > 0 ? valor : padrao;
+}
 
-new FundacaoStack(app, 'Fundacao', {
-  env: {
-    ...(process.env.CDK_DEFAULT_ACCOUNT && { account: process.env.CDK_DEFAULT_ACCOUNT }),
-    region: process.env.CDK_DEFAULT_REGION ?? regiao,
-  },
+const regiao = contextoTexto('regiao', 'us-east-1');
+const env = {
+  ...(process.env.CDK_DEFAULT_ACCOUNT && { account: process.env.CDK_DEFAULT_ACCOUNT }),
+  region: process.env.CDK_DEFAULT_REGION ?? regiao,
+};
+
+new FundacaoStack(app, 'Fundacao', { env });
+
+new SellerStack(app, 'SellerStack', {
+  env,
+  sellerPayTo: contextoTexto('sellerPayTo', '0x0000000000000000000000000000000000000001'),
+  facilitatorUrl: contextoTexto('facilitatorUrl', 'https://x402.org/facilitator'),
+  x402Network: contextoTexto('x402Network', 'eip155:84532'),
 });
 
 // cdk-nag v3 roda como plugin de validação do CDK: achados não justificados falham o `cdk synth`.

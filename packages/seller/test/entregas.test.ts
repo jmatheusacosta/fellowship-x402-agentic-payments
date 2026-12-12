@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { lerConfig } from '../src/config.js';
+import { FacilitatorFalso, requisitarComPagamento } from './helpers-x402.js';
 
 function criarAppTeste() {
-  return criarApp({ config: lerConfig({}) });
+  return criarApp({
+    config: lerConfig({}),
+    facilitador: new FacilitatorFalso(),
+  });
 }
 
 describe('seller: POST /entregas/cotacoes', () => {
   it('retorna frete e prazo para SP (cenário C1)', async () => {
     const app = criarAppTeste();
-    const res = await app.request('/entregas/cotacoes', {
+    const res = await requisitarComPagamento(app, '/entregas/cotacoes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -32,10 +36,10 @@ describe('seller: POST /entregas/cotacoes', () => {
     });
   });
 
-  it('retorna frete menor para Curitiba (cenário C1b) e rejeita mais de 3 ofertas com 400', async () => {
+  it('retorna frete menor para Curitiba (cenário C1b) e rejeita mais de 3 ofertas com 400 antes do 402', async () => {
     const app = criarAppTeste();
 
-    const sul = await app.request('/entregas/cotacoes', {
+    const sul = await requisitarComPagamento(app, '/entregas/cotacoes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

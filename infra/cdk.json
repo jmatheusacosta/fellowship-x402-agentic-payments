@@ -104,6 +104,9 @@
     "@aws-cdk/custom-resources:logApiResponseDataPropertyTrueDefault": false,
     "@aws-cdk/customresources:installLatestAwsSdkDefault": false,
     "@aws-cdk/s3-notifications:addS3TrustKeyPolicyForSnsSubscriptions": true,
-    "regiao": "us-east-1"
+    "regiao": "us-east-1",
+    "sellerPayTo": "0x0000000000000000000000000000000000000001",
+    "facilitatorUrl": "https://x402.org/facilitator",
+    "x402Network": "eip155:84532"
   }
 }
