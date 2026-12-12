@@ -21,6 +21,34 @@ Substitua `0xSEU_ENDERECO_PUBLICO` pelo seu endereço público de recebimento:
 npx --workspace=@app/infra cdk deploy SellerStack -c sellerPayTo=0xSEU_ENDERECO_PUBLICO
 ```
 
+### Facilitador oficial Coinbase CDP (recomendado)
+
+Caso o facilitador público (`https://x402.org/facilitator`) esteja sem gás na Base Sepolia, use o facilitador oficial da **Coinbase Developer Platform (CDP)** (`https://api.cdp.coinbase.com/platform/v2/x402`, 1.000 liquidações/mês grátis).
+
+1. Crie uma **Secret API Key** gratuita em [https://portal.cdp.coinbase.com/](https://portal.cdp.coinbase.com/) (`API Keys` → `Create API key`).
+2. **Nunca** salve a chave no repositório nem em contexto CDK. Grave as credenciais em um parâmetro `SecureString` no **AWS SSM Parameter Store** (gratuito no tier Standard):
+
+```powershell
+$credenciais = (@{ apiKeyId = "SEU_CDP_API_KEY_ID"; apiKeySecret = "SEU_CDP_API_KEY_SECRET" } | ConvertTo-Json -Compress)
+aws ssm put-parameter `
+  --name "/x402/seller/cdp-credentials" `
+  --type SecureString `
+  --value ($credenciais -replace '"', '\"') `
+  --overwrite `
+  --profile joao_fellowship
+```
+
+3. Faça o deploy da `SellerStack` apontando para o nome do parâmetro (a stack ajusta automaticamente `X402_FACILITATOR_URL` para a CDP e concede `ssm:GetParameter` restrito apenas a esse ARN):
+
+```powershell
+npx --workspace=@app/infra cdk deploy SellerStack `
+  -c sellerPayTo=0xSEU_ENDERECO_PUBLICO `
+  -c cdpSsmParamName=/x402/seller/cdp-credentials `
+  --profile joao_fellowship
+```
+
+> Para testar **localmente** sem deploy, defina `CDP_API_KEY_ID` e `CDP_API_KEY_SECRET` na sessão do PowerShell antes de iniciar `npm run start --workspace=@app/seller`.
+
 Ao final, copie o output `SellerApiUrl` exibido no terminal (ex.: `https://abc123.execute-api.us-east-1.amazonaws.com`).
 
 ## 3. Validar ofertas HTTP 402 na AWS
@@ -32,3 +60,44 @@ npx tsx scripts/ver-402.ts https://SEU_ENDPOINT.execute-api.us-east-1.amazonaws.
 ```
 
 Confira que as três rotas (`/agregador/cupons`, `/loja/cupons/aplicaveis`, `/entregas/cotacoes`) respondem `402` com `x402Version: 2`, `network: "eip155:84532"`, `payTo` igual ao seu endereço e `amount` `10000`, `30000` e `20000`.
+
+## 4. Deploy da `CarteiraStack` e custódia KMS (F05)
+
+A `CarteiraStack` cria uma chave assimétrica **AWS KMS `ECC_SECG_P256K1` / `SIGN_VERIFY`** (`alias/buyer-carteira`, `RemovalPolicy.RETAIN`) e a role `PagamentoRole`.
+
+- A conta raiz (admin) **não** possui permissão `kms:Sign`. Apenas a `PagamentoRole` pode assinar.
+- **Auditoria:** toda chamada `kms:Sign` é registrada automaticamente pelo **AWS CloudTrail** (eventos de gerenciamento).
+
+Para testar scripts locais de compra, passe o ARN do seu usuário/role IAM local em `principalDev`:
+
+```powershell
+$arnDev = (aws sts get-caller-identity --query Arn --output text --profile joao_fellowship)
+npx --workspace=@app/infra cdk deploy CarteiraStack -c principalDev=$arnDev --profile joao_fellowship
+```
+
+> **Atenção (remoção do acesso local):** após concluir os testes locais (ou antes de apresentar em produção), remova a confiança ao usuário de desenvolvimento fazendo um novo deploy sem `principalDev`:
+> `npx --workspace=@app/infra cdk deploy CarteiraStack --profile joao_fellowship`
+
+## 5. Consultar endereço, abastecer no faucet e fazer a primeira compra
+
+1. **Descobrir o endereço público derivado do KMS:**
+
+   ```powershell
+   $env:AWS_PROFILE = "joao_fellowship"
+   npx tsx scripts/carteira-endereco.ts
+   ```
+
+2. **Abastecer com USDC de teste (faucet da Circle):**
+   - Acesse [https://faucet.circle.com/](https://faucet.circle.com/)
+   - Selecione **USDC** e rede **Base Sepolia**
+   - Cole o `endereco` exibido acima e solicite os tokens de teste.
+   - Confirme o saldo rodando novamente `npx tsx scripts/carteira-endereco.ts`.
+
+3. **Executar a primeira compra x402 (assumindo `PagamentoRole`):**
+
+   ```powershell
+   $env:PAGAMENTO_ROLE_ARN = "arn:aws:iam::SUA_CONTA:role/..." # output PagamentoRoleArn
+   npx tsx scripts/compra-simples.ts https://eq7ubo4lnk.execute-api.us-east-1.amazonaws.com/agregador/cupons?sku=fone-bt-x1 --confirmar
+   ```
+
+   Guarde o `txHash` e o link do BaseScan exibidos no terminal.

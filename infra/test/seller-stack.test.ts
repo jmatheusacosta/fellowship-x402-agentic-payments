@@ -49,4 +49,60 @@ describe('SellerStack', () => {
     template.hasOutput('SellerApiUrl', {});
     expect(() => withNag(app).synth()).not.toThrow();
   });
+
+  it('concede ssm:GetParameter restrito ao parâmetro quando cdpSsmParamName é informado', () => {
+    const app = new App();
+    const stack = new SellerStack(app, 'TestSellerCdpStack', {
+      env: { account: '123456789012', region: 'us-east-1' },
+      sellerPayTo: '0x0000000000000000000000000000000000000042',
+      facilitatorUrl: 'https://api.cdp.coinbase.com/platform/v2/x402',
+      x402Network: 'eip155:84532',
+      cdpSsmParamName: '/x402/seller/cdp-credentials',
+    });
+
+    const template = Template.fromStack(stack);
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: {
+        Variables: {
+          X402_FACILITATOR_URL: 'https://api.cdp.coinbase.com/platform/v2/x402',
+          CDP_SSM_PARAM_NAME: '/x402/seller/cdp-credentials',
+        },
+      },
+    });
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Action: 'ssm:GetParameter',
+            Effect: 'Allow',
+            Resource: {
+              'Fn::Join': [
+                '',
+                [
+                  'arn:',
+                  { Ref: 'AWS::Partition' },
+                  ':ssm:us-east-1:123456789012:parameter/x402/seller/cdp-credentials',
+                ],
+              ],
+            },
+          }),
+        ]),
+      },
+    });
+    expect(() => withNag(app).synth()).not.toThrow();
+  });
+
+  it('rejeita cdpSsmParamName que não começa com barra', () => {
+    const app = new App();
+    expect(
+      () =>
+        new SellerStack(app, 'TestSellerCdpInvalido', {
+          env: { account: '123456789012', region: 'us-east-1' },
+          sellerPayTo: '0x0000000000000000000000000000000000000042',
+          facilitatorUrl: 'https://api.cdp.coinbase.com/platform/v2/x402',
+          x402Network: 'eip155:84532',
+          cdpSsmParamName: 'sem-barra',
+        }),
+    ).toThrow(/começar com "\/"/i);
+  });
 });
