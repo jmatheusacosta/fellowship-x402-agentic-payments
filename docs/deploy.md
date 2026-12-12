@@ -32,3 +32,44 @@ npx tsx scripts/ver-402.ts https://SEU_ENDPOINT.execute-api.us-east-1.amazonaws.
 ```
 
 Confira que as três rotas (`/agregador/cupons`, `/loja/cupons/aplicaveis`, `/entregas/cotacoes`) respondem `402` com `x402Version: 2`, `network: "eip155:84532"`, `payTo` igual ao seu endereço e `amount` `10000`, `30000` e `20000`.
+
+## 4. Deploy da `CarteiraStack` e custódia KMS (F05)
+
+A `CarteiraStack` cria uma chave assimétrica **AWS KMS `ECC_SECG_P256K1` / `SIGN_VERIFY`** (`alias/buyer-carteira`, `RemovalPolicy.RETAIN`) e a role `PagamentoRole`.
+
+- A conta raiz (admin) **não** possui permissão `kms:Sign`. Apenas a `PagamentoRole` pode assinar.
+- **Auditoria:** toda chamada `kms:Sign` é registrada automaticamente pelo **AWS CloudTrail** (eventos de gerenciamento).
+
+Para testar scripts locais de compra, passe o ARN do seu usuário/role IAM local em `principalDev`:
+
+```powershell
+$arnDev = (aws sts get-caller-identity --query Arn --output text --profile joao_fellowship)
+npx --workspace=@app/infra cdk deploy CarteiraStack -c principalDev=$arnDev --profile joao_fellowship
+```
+
+> **Atenção (remoção do acesso local):** após concluir os testes locais (ou antes de apresentar em produção), remova a confiança ao usuário de desenvolvimento fazendo um novo deploy sem `principalDev`:
+> `npx --workspace=@app/infra cdk deploy CarteiraStack --profile joao_fellowship`
+
+## 5. Consultar endereço, abastecer no faucet e fazer a primeira compra
+
+1. **Descobrir o endereço público derivado do KMS:**
+
+   ```powershell
+   $env:AWS_PROFILE = "joao_fellowship"
+   npx tsx scripts/carteira-endereco.ts
+   ```
+
+2. **Abastecer com USDC de teste (faucet da Circle):**
+   - Acesse [https://faucet.circle.com/](https://faucet.circle.com/)
+   - Selecione **USDC** e rede **Base Sepolia**
+   - Cole o `endereco` exibido acima e solicite os tokens de teste.
+   - Confirme o saldo rodando novamente `npx tsx scripts/carteira-endereco.ts`.
+
+3. **Executar a primeira compra x402 (assumindo `PagamentoRole`):**
+
+   ```powershell
+   $env:PAGAMENTO_ROLE_ARN = "arn:aws:iam::SUA_CONTA:role/..." # output PagamentoRoleArn
+   npx tsx scripts/compra-simples.ts https://eq7ubo4lnk.execute-api.us-east-1.amazonaws.com/agregador/cupons?sku=fone-bt-x1 --confirmar
+   ```
+
+   Guarde o `txHash` e o link do BaseScan exibidos no terminal.
