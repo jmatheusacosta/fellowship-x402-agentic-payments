@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { App, Validations } from 'aws-cdk-lib';
 import { AwsSolutionsChecks } from 'cdk-nag';
+import { CarteiraStack } from '../lib/carteira-stack.js';
 import { FundacaoStack } from '../lib/fundacao-stack.js';
 import { SellerStack } from '../lib/seller-stack.js';
 
@@ -24,6 +25,13 @@ new SellerStack(app, 'SellerStack', {
   sellerPayTo: contextoTexto('sellerPayTo', '0x0000000000000000000000000000000000000001'),
   facilitatorUrl: contextoTexto('facilitatorUrl', 'https://x402.org/facilitator'),
   x402Network: contextoTexto('x402Network', 'eip155:84532'),
+});
+
+const principalDev = contextoTexto('principalDev', '');
+
+new CarteiraStack(app, 'CarteiraStack', {
+  env,
+  ...(principalDev ? { principalDev } : {}),
 });
 
 // cdk-nag v3 roda como plugin de validação do CDK: achados não justificados falham o `cdk synth`.
