@@ -31,9 +31,7 @@ export class CarteiraStack extends Stack {
 
     const politicaChave = new iam.PolicyDocument({
       statements: [
-        // Em key policies do KMS, '*' representa exclusivamente a própria chave onde a política está anexada.
         new iam.PolicyStatement({
-          // nosemgrep: cdk-iam-wildcard-resource
           sid: 'AdministracaoSemAssinatura',
           principals: [new iam.AccountRootPrincipal()],
           actions: [
@@ -53,15 +51,14 @@ export class CarteiraStack extends Stack {
             'kms:CancelKeyDeletion',
           ],
           // Em key policies do KMS, '*' representa exclusivamente a própria chave onde a política está anexada.
-          resources: ['*'],
+          resources: ['*'], // nosemgrep: semgrep.cdk-iam-wildcard-resource
         }),
-        // Em key policies do KMS, '*' representa exclusivamente a própria chave onde a política está anexada.
         new iam.PolicyStatement({
-          // nosemgrep: cdk-iam-wildcard-resource
           sid: 'AssinaturaApenasPagamentoRole',
           principals: [this.pagamentoRole],
           actions: ['kms:Sign', 'kms:GetPublicKey'],
-          resources: ['*'],
+          // Em key policies do KMS, '*' representa exclusivamente a própria chave onde a política está anexada.
+          resources: ['*'], // nosemgrep: semgrep.cdk-iam-wildcard-resource
         }),
       ],
     });
