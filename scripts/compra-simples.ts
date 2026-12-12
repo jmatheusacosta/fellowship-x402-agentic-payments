@@ -1,12 +1,19 @@
 import { KMSClient } from '@aws-sdk/client-kms';
 import { AssumeRoleCommand, STSClient } from '@aws-sdk/client-sts';
-import { criarContaKms } from '@app/buyer';
-import { OFERTAS_PAGAS, REDE_BASE_SEPOLIA, urlExplorer } from '@app/shared';
-import { toClientEvmSigner } from '@x402/evm';
-import { ExactEvmScheme } from '@x402/evm/exact/client';
-import { decodePaymentResponseHeader, wrapFetchWithPayment, x402Client } from '@x402/fetch';
+import {
+  criarContaKms,
+  criarFetchPagador,
+  criarFornecedoresConfiaveis,
+  ErroPagamentoBloqueado,
+  LedgerOrcamentoMemoria,
+  RegistroEventosMemoria,
+} from '@app/buyer';
+import { OFERTAS_PAGAS, urlExplorer, usdcParaAtomico } from '@app/shared';
+import { decodePaymentResponseHeader } from '@x402/fetch';
 import { createPublicClient, http } from 'viem';
 import { baseSepolia } from 'viem/chains';
+
+const PAY_TO_PADRAO = '0xe25bF5eD3Ff9b5B2b43aaf64948D2fe3bECbB26F' as const;
 
 async function criarKmsComRole(region: string, roleArn?: string): Promise<KMSClient> {
   if (!roleArn) {
@@ -33,15 +40,31 @@ async function criarKmsComRole(region: string, roleArn?: string): Promise<KMSCli
   });
 }
 
+function lerFlag(args: readonly string[], nome: string): string | undefined {
+  const idx = args.indexOf(nome);
+  if (idx >= 0 && idx + 1 < args.length) {
+    return args[idx + 1];
+  }
+  return undefined;
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const confirmar = args.includes('--confirmar');
-  const urlArg = args.find((a) => !a.startsWith('--'));
+  const tetoUsdc = lerFlag(args, '--teto') ?? '0.05';
+  const payToArg = (lerFlag(args, '--pay-to') ??
+    process.env.SELLER_PAY_TO ??
+    PAY_TO_PADRAO) as `0x${string}`;
+  const flagsComValor = new Set(['--teto', '--pay-to']);
+  const urlArg = args.find((a, idx) => {
+    const anterior = idx > 0 ? args[idx - 1] : undefined;
+    return !a.startsWith('--') && !(anterior && flagsComValor.has(anterior));
+  });
 
   if (!urlArg || !confirmar) {
     console.error(
-      'Uso: npx tsx scripts/compra-simples.ts <url-da-rota-paga> --confirmar\n' +
-        'Variáveis opcionais: PAGAMENTO_ROLE_ARN, BUYER_KMS_KEY_ID, AWS_REGION',
+      'Uso: npx tsx scripts/compra-simples.ts <url-da-rota-paga> --confirmar [--teto 0.05] [--pay-to 0x...]\n' +
+        'Variáveis opcionais: PAGAMENTO_ROLE_ARN, BUYER_KMS_KEY_ID, AWS_REGION, SELLER_PAY_TO',
     );
     process.exit(1);
   }
@@ -54,6 +77,7 @@ async function main(): Promise<void> {
     );
   }
 
+  const tetoAtomico = usdcParaAtomico(tetoUsdc);
   const region = process.env.AWS_REGION ?? 'us-east-1';
   const keyId = process.env.BUYER_KMS_KEY_ID ?? 'alias/buyer-carteira';
   const roleArn = process.env.PAGAMENTO_ROLE_ARN;
@@ -64,35 +88,76 @@ async function main(): Promise<void> {
     chain: baseSepolia,
     transport: http(process.env.BASE_SEPOLIA_RPC_URL),
   });
-  const signer = toClientEvmSigner(contaKms, publicClient);
 
-  const client = new x402Client().register(REDE_BASE_SEPOLIA, new ExactEvmScheme(signer));
-  const fetchPago = wrapFetchWithPayment(fetch, client);
+  const tarefaId = `compra-simples-${String(Date.now())}`;
+  const ledger = new LedgerOrcamentoMemoria();
+  const eventos = new RegistroEventosMemoria();
+  await ledger.iniciar(tarefaId, tetoAtomico);
 
-  const resposta = await fetchPago(url.toString(), { method: oferta.metodo });
-  const corpo: unknown = await resposta.json();
-  const cabecalhoResp = resposta.headers.get('payment-response');
-  const liquidacao = cabecalhoResp ? decodePaymentResponseHeader(cabecalhoResp) : null;
-  const cabecalhoReq = resposta.headers.get('payment-required');
-  const reqDecodificado: unknown = cabecalhoReq
-    ? JSON.parse(Buffer.from(cabecalhoReq, 'base64').toString('utf8'))
-    : null;
+  const fornecedores = criarFornecedoresConfiaveis(url.origin, payToArg);
+  const fetchPago = criarFetchPagador({
+    conta: contaKms,
+    ledger,
+    eventos,
+    tarefaId,
+    fornecedores,
+    publicClient,
+  });
 
-  console.log(
-    JSON.stringify(
-      {
-        status: resposta.status,
-        buyer: contaKms.address,
-        txHash: liquidacao?.transaction ?? null,
-        explorer: liquidacao?.transaction ? urlExplorer(liquidacao.transaction) : null,
-        liquidacao,
-        ...(resposta.status !== 200 && reqDecodificado ? { paymentRequired: reqDecodificado } : {}),
-        dados: corpo,
-      },
-      null,
-      2,
-    ),
-  );
+  try {
+    const resposta = await fetchPago(url.toString(), { method: oferta.metodo });
+    const corpo: unknown = await resposta.json();
+    const cabecalhoResp = resposta.headers.get('payment-response');
+    const liquidacao = cabecalhoResp ? decodePaymentResponseHeader(cabecalhoResp) : null;
+    const saldoFinal = await ledger.saldo(tarefaId);
+
+    console.log(
+      JSON.stringify(
+        {
+          status: resposta.status,
+          buyer: contaKms.address,
+          txHash: liquidacao?.transaction ?? null,
+          explorer: liquidacao?.transaction ? urlExplorer(liquidacao.transaction) : null,
+          liquidacao,
+          saldo: {
+            tetoAtomico: saldoFinal.tetoAtomico.toString(),
+            disponivelAtomico: saldoFinal.disponivelAtomico.toString(),
+            reservadoAtomico: saldoFinal.reservadoAtomico.toString(),
+            gastoAtomico: saldoFinal.gastoAtomico.toString(),
+          },
+          dados: corpo,
+        },
+        null,
+        2,
+      ),
+    );
+  } catch (erro) {
+    if (erro instanceof ErroPagamentoBloqueado) {
+      const saldoFinal = await ledger.saldo(tarefaId);
+      console.log(
+        JSON.stringify(
+          {
+            bloqueado: true,
+            motivo: erro.motivo,
+            mensagem: erro.message,
+            buyer: contaKms.address,
+            saldo: {
+              tetoAtomico: saldoFinal.tetoAtomico.toString(),
+              disponivelAtomico: saldoFinal.disponivelAtomico.toString(),
+              reservadoAtomico: saldoFinal.reservadoAtomico.toString(),
+              gastoAtomico: saldoFinal.gastoAtomico.toString(),
+            },
+            eventos: await eventos.listar(tarefaId),
+          },
+          null,
+          2,
+        ),
+      );
+      process.exitCode = 1;
+      return;
+    }
+    throw erro;
+  }
 }
 
 await main();
