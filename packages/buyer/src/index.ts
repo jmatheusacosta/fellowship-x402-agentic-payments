@@ -5,3 +5,4 @@ export * from './orcamento/eventos.js';
 export * from './orcamento/ledger.js';
 export * from './orcamento/ledger-memoria.js';
 export * from './orcamento/validador.js';
+export * from './x402/cliente-pagador.js';
