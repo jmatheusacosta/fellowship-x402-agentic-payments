@@ -19,6 +19,7 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "synth": "node -e \"import('node:fs').then(fs=>{if(fs.existsSync('infra/package.json'))import('node:child_process').then(cp=>cp.execSync('npm run synth -w infra',{stdio:'inherit'}))})\"",
+    "agente:local": "tsx packages/buyer/src/cli/local.ts",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run synth"
   },
   "devDependencies": {

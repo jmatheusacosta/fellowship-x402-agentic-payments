@@ -95,7 +95,7 @@ describe('ferramentas do agente', () => {
       tarefaId: 't2',
     });
 
-    const agg = await executor('comprar_cupons_agregador', { sku: 'fone-bt-x1' });
+    const agg = await executor('comprar_cupons_agregador', { sku: 'fone-bt-x1', loja: 'loja-b' });
     const aggConteudo = agg.conteudo as { cupons?: string[]; aviso?: string };
     expect(aggConteudo.cupons).toEqual(['PROMO10']);
     expect(aggConteudo.aviso).toContain('Elegibilidade não confirmada');
@@ -112,6 +112,31 @@ describe('ferramentas do agente', () => {
       ofertas: [{ loja: 'loja-b', itens: [{ sku: 'fone-bt-x1', quantidade: 1 }] }],
     });
     expect(frete.conteudo).toEqual({ cotacoes: [{ freteCentavos: 2800 }] });
+  });
+
+  it('retorna { erro: true, status } quando resposta HTTP paga não é ok', async () => {
+    const ledger = new LedgerOrcamentoMemoria();
+    const eventos = new RegistroEventosMemoria();
+    await ledger.iniciar('t2b', 50_000n);
+
+    const fetchPago = vi.fn<typeof fetch>(() =>
+      Promise.resolve(new Response(JSON.stringify({ erro: 'bad_request' }), { status: 400 })),
+    );
+
+    const executor = criarExecutorFerramentas({
+      sellerBaseUrl: 'https://seller.test',
+      fetchPago,
+      ledger,
+      eventos,
+      tarefaId: 't2b',
+    });
+
+    const res = await executor('comprar_cupons_agregador', {});
+    expect(res.conteudo).toEqual({
+      erro: true,
+      status: 400,
+      detalhes: { erro: 'bad_request' },
+    });
   });
 
   it('retorna { bloqueado: true, motivo } quando fetchPago lança ErroPagamentoBloqueado', async () => {
