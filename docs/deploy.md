@@ -101,3 +101,35 @@ npx --workspace=@app/infra cdk deploy CarteiraStack -c principalDev=$arnDev --pr
    ```
 
    Guarde o `txHash` e o link do BaseScan exibidos no terminal.
+
+## 6. Deploy do BuyerStack (API autenticada + Worker + Cognito)
+
+1. **Publicar `BuyerStack`** (informando `sellerApiUrl` e `sellerPayTo` da F04):
+
+   ```powershell
+   npx --workspace=@app/infra cdk deploy BuyerStack `
+     -c sellerApiUrl=https://SUA_SELLER_API_URL `
+     -c sellerPayTo=0xSEU_ENDERECO_SELLER `
+     --profile joao_fellowship
+   ```
+
+   Anote os outputs `BuyerApiUrl`, `UserPoolId` e `UserPoolClientId`.
+
+2. **Convidar seu usuário no Cognito** (auto-cadastro está desativado):
+
+   ```powershell
+   aws cognito-idp admin-create-user `
+     --user-pool-id <UserPoolId> `
+     --username <seu-email> `
+     --user-attributes Name=email,Value=<seu-email> Name=email_verified,Value=true `
+     --desired-delivery-mediums EMAIL `
+     --profile joao_fellowship
+   ```
+
+   O usuário receberá uma senha temporária por e-mail e deverá definir uma nova senha no primeiro login.
+
+3. **Remover acesso local (`principalDev`) quando não precisar mais de scripts locais:**
+
+   ```powershell
+   npx --workspace=@app/infra cdk deploy CarteiraStack --profile joao_fellowship
+   ```

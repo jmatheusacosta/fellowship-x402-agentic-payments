@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { App, Validations } from 'aws-cdk-lib';
 import { AwsSolutionsChecks } from 'cdk-nag';
+import { BuyerStack } from '../lib/buyer-stack.js';
 import { CarteiraStack } from '../lib/carteira-stack.js';
 import { FundacaoStack } from '../lib/fundacao-stack.js';
 import { SellerStack } from '../lib/seller-stack.js';
@@ -25,9 +26,11 @@ const facilitatorUrlPadrao = cdpSsmParamName
   ? 'https://api.cdp.coinbase.com/platform/v2/x402'
   : 'https://x402.org/facilitator';
 
+const sellerPayTo = contextoTexto('sellerPayTo', '0x0000000000000000000000000000000000000001');
+
 new SellerStack(app, 'SellerStack', {
   env,
-  sellerPayTo: contextoTexto('sellerPayTo', '0x0000000000000000000000000000000000000001'),
+  sellerPayTo,
   facilitatorUrl: contextoTexto('facilitatorUrl', facilitatorUrlPadrao),
   x402Network: contextoTexto('x402Network', 'eip155:84532'),
   ...(cdpSsmParamName ? { cdpSsmParamName } : {}),
@@ -35,9 +38,29 @@ new SellerStack(app, 'SellerStack', {
 
 const principalDev = contextoTexto('principalDev', '');
 
-new CarteiraStack(app, 'CarteiraStack', {
+const carteiraStack = new CarteiraStack(app, 'CarteiraStack', {
   env,
   ...(principalDev ? { principalDev } : {}),
+});
+
+new BuyerStack(app, 'BuyerStack', {
+  env,
+  pagamentoRole: carteiraStack.pagamentoRole,
+  sellerApiUrl: contextoTexto(
+    'sellerApiUrl',
+    'https://eq7ubo4lnk.execute-api.us-east-1.amazonaws.com',
+  ),
+  sellerPayTo,
+  ...(contextoTexto('bedrockModelId', '')
+    ? { bedrockModelId: contextoTexto('bedrockModelId', '') }
+    : {}),
+  ...(contextoTexto('corsOrigins', '')
+    ? {
+        corsOrigins: contextoTexto('corsOrigins', '')
+          .split(',')
+          .map((s) => s.trim()),
+      }
+    : {}),
 });
 
 // cdk-nag v3 roda como plugin de validação do CDK: achados não justificados falham o `cdk synth`.
