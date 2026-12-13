@@ -6,6 +6,7 @@ import {
   QueryCommand,
   TransactionCanceledException,
   TransactWriteItemsCommand,
+  UpdateItemCommand,
   type AttributeValue,
   type DynamoDBClient,
 } from '@aws-sdk/client-dynamodb';
@@ -55,29 +56,51 @@ export class LedgerOrcamentoDynamo implements LedgerOrcamento {
       throw new Error('Teto de orçamento não pode ser negativo');
     }
     const agora = new Date().toISOString();
-    await this.client.send(
-      new PutItemCommand({
-        TableName: this.tableName,
-        Item: {
-          PK: pkTarefa(tarefaId),
-          SK: { S: 'META' },
-          status: { S: 'EXECUTANDO' },
-          tetoAtomico: { N: tetoAtomico.toString() },
-          disponivelAtomico: { N: tetoAtomico.toString() },
-          reservadoAtomico: { N: '0' },
-          gastoAtomico: { N: '0' },
-          criadoEm: { S: agora },
-          atualizadoEm: { S: agora },
-        },
-        ConditionExpression: 'attribute_not_exists(PK)',
-      }),
-    );
-    return {
-      tetoAtomico,
-      disponivelAtomico: tetoAtomico,
-      reservadoAtomico: 0n,
-      gastoAtomico: 0n,
-    };
+    try {
+      await this.client.send(
+        new PutItemCommand({
+          TableName: this.tableName,
+          Item: {
+            PK: pkTarefa(tarefaId),
+            SK: { S: 'META' },
+            status: { S: 'EXECUTANDO' },
+            tetoAtomico: { N: tetoAtomico.toString() },
+            disponivelAtomico: { N: tetoAtomico.toString() },
+            reservadoAtomico: { N: '0' },
+            gastoAtomico: { N: '0' },
+            criadoEm: { S: agora },
+            atualizadoEm: { S: agora },
+          },
+          ConditionExpression: 'attribute_not_exists(PK)',
+        }),
+      );
+      return {
+        tetoAtomico,
+        disponivelAtomico: tetoAtomico,
+        reservadoAtomico: 0n,
+        gastoAtomico: 0n,
+      };
+    } catch (erro) {
+      if (erroDeCondicao(erro)) {
+        await this.client.send(
+          new UpdateItemCommand({
+            TableName: this.tableName,
+            Key: { PK: pkTarefa(tarefaId), SK: { S: 'META' } },
+            UpdateExpression: 'SET #status = :executando, atualizadoEm = :agora',
+            ConditionExpression: '#status = :pendente AND tetoAtomico = :teto',
+            ExpressionAttributeNames: { '#status': 'status' },
+            ExpressionAttributeValues: {
+              ':executando': { S: 'EXECUTANDO' },
+              ':pendente': { S: 'PENDENTE' },
+              ':teto': { N: tetoAtomico.toString() },
+              ':agora': { S: agora },
+            },
+          }),
+        );
+        return this.saldo(tarefaId);
+      }
+      throw erro;
+    }
   }
 
   async reservar(
