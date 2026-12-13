@@ -1,3 +1,7 @@
+export * from './agente/ferramentas.js';
+export * from './agente/modelo.js';
+export * from './agente/orquestrador.js';
+export * from './agente/prompt.js';
 export * from './carteira/der.js';
 export * from './carteira/kms-signer.js';
 export * from './fornecedores.js';
