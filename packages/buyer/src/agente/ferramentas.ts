@@ -4,7 +4,9 @@ import {
   CatalogoQuerySchema,
   EntregasCotacoesReqSchema,
   formatarBRL,
+  LOJA_IDS,
   LojaCuponsAplicaveisReqSchema,
+  SKUS,
 } from '@app/shared';
 import type { RegistroEventos } from '../orcamento/eventos.js';
 import type { LedgerOrcamento } from '../orcamento/ledger.js';
@@ -40,7 +42,7 @@ export const DEFINICOES_FERRAMENTAS: readonly DefinicaoFerramenta[] = [
       properties: {
         sku: {
           type: 'string',
-          enum: ['fone-bt-x1', 'mouse-m3', 'teclado-k2'],
+          enum: [...SKUS],
           description: 'SKU do produto desejado.',
         },
         cep: {
@@ -68,8 +70,8 @@ export const DEFINICOES_FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     schemaEntrada: {
       type: 'object',
       properties: {
-        sku: { type: 'string', enum: ['fone-bt-x1', 'mouse-m3', 'teclado-k2'] },
-        loja: { type: 'string', enum: ['loja-a', 'loja-b', 'loja-c'] },
+        sku: { type: 'string', enum: [...SKUS] },
+        loja: { type: 'string', enum: [...LOJA_IDS] },
       },
       additionalProperties: false,
     },
@@ -81,14 +83,14 @@ export const DEFINICOES_FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     schemaEntrada: {
       type: 'object',
       properties: {
-        loja: { type: 'string', enum: ['loja-a', 'loja-b', 'loja-c'] },
+        loja: { type: 'string', enum: [...LOJA_IDS] },
         itens: {
           type: 'array',
           minItems: 1,
           items: {
             type: 'object',
             properties: {
-              sku: { type: 'string', enum: ['fone-bt-x1', 'mouse-m3', 'teclado-k2'] },
+              sku: { type: 'string', enum: [...SKUS] },
               quantidade: { type: 'integer', minimum: 1, maximum: 10 },
             },
             required: ['sku', 'quantidade'],
@@ -100,7 +102,7 @@ export const DEFINICOES_FERRAMENTAS: readonly DefinicaoFerramenta[] = [
           properties: {
             primeiraCompraEm: {
               type: 'array',
-              items: { type: 'string', enum: ['loja-a', 'loja-b', 'loja-c'] },
+              items: { type: 'string', enum: [...LOJA_IDS] },
             },
           },
           required: ['primeiraCompraEm'],
@@ -126,14 +128,14 @@ export const DEFINICOES_FERRAMENTAS: readonly DefinicaoFerramenta[] = [
           items: {
             type: 'object',
             properties: {
-              loja: { type: 'string', enum: ['loja-a', 'loja-b', 'loja-c'] },
+              loja: { type: 'string', enum: [...LOJA_IDS] },
               itens: {
                 type: 'array',
                 minItems: 1,
                 items: {
                   type: 'object',
                   properties: {
-                    sku: { type: 'string', enum: ['fone-bt-x1', 'mouse-m3', 'teclado-k2'] },
+                    sku: { type: 'string', enum: [...SKUS] },
                     quantidade: { type: 'integer', minimum: 1, maximum: 10 },
                   },
                   required: ['sku', 'quantidade'],
