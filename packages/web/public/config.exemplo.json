@@ -1,0 +1,7 @@
+{
+  "regiao": "us-east-1",
+  "userPoolId": "us-east-1_EXEMPLO",
+  "userPoolClientId": "cliente-exemplo",
+  "buyerApiUrl": "https://api-buyer.exemplo.invalid",
+  "sellerUrl": "https://api-seller.exemplo.invalid"
+}
