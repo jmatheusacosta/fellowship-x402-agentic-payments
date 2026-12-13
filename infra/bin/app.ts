@@ -5,6 +5,7 @@ import { BuyerStack } from '../lib/buyer-stack.js';
 import { CarteiraStack } from '../lib/carteira-stack.js';
 import { FundacaoStack } from '../lib/fundacao-stack.js';
 import { SellerStack } from '../lib/seller-stack.js';
+import { WebStack } from '../lib/web-stack.js';
 
 const app = new App();
 
@@ -43,13 +44,15 @@ const carteiraStack = new CarteiraStack(app, 'CarteiraStack', {
   ...(principalDev ? { principalDev } : {}),
 });
 
-new BuyerStack(app, 'BuyerStack', {
+const sellerApiUrl = contextoTexto(
+  'sellerApiUrl',
+  'https://eq7ubo4lnk.execute-api.us-east-1.amazonaws.com',
+);
+
+const buyerStack = new BuyerStack(app, 'BuyerStack', {
   env,
   pagamentoRole: carteiraStack.pagamentoRole,
-  sellerApiUrl: contextoTexto(
-    'sellerApiUrl',
-    'https://eq7ubo4lnk.execute-api.us-east-1.amazonaws.com',
-  ),
+  sellerApiUrl,
   sellerPayTo,
   ...(contextoTexto('bedrockModelId', '')
     ? { bedrockModelId: contextoTexto('bedrockModelId', '') }
@@ -61,6 +64,14 @@ new BuyerStack(app, 'BuyerStack', {
           .map((s) => s.trim()),
       }
     : {}),
+});
+
+new WebStack(app, 'WebStack', {
+  env,
+  buyerApiUrl: contextoTexto('buyerApiUrl', String(buyerStack.apiUrlOutput.value)),
+  sellerUrl: sellerApiUrl,
+  userPoolId: contextoTexto('userPoolId', buyerStack.userPool.userPoolId),
+  userPoolClientId: contextoTexto('userPoolClientId', buyerStack.userPoolClient.userPoolClientId),
 });
 
 // cdk-nag v3 roda como plugin de validação do CDK: achados não justificados falham o `cdk synth`.
