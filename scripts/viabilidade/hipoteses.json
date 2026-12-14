@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "dataConsulta": "2026-12-14",
+    "regiaoAws": "us-east-1",
+    "paridadeUsdcUsd": 1.0,
+    "endpointSimulado": "POST /loja/cupons/aplicaveis",
+    "precoEndpointUsdc": 0.03,
+    "volumesMensais": [1000, 100000]
+  },
+  "seller": {
+    "facilitadorCdp": {
+      "franquiaMensalGratuita": 1000,
+      "custoPorExcedenteUsd": 0.001,
+      "fonte": "https://docs.cdp.coinbase.com/x402/seller/facilitator",
+      "dataConsulta": "2026-12-14"
+    },
+    "liquidacaoPropria": {
+      "gasL2UsdPorTx": 0.0005,
+      "dadosL1UsdPorTx": 0.0005,
+      "custoFixoInfraRelayerUsdMes": 5.0,
+      "fonte": "https://docs.base.org/specifications/transactions/network-fees",
+      "dataConsulta": "2026-12-14"
+    },
+    "aws": {
+      "lambdaMemoriaGb": 0.5,
+      "lambdaDuracaoMediaSegundos": 0.15,
+      "lambdaRequisicoesPorMilhaoUsd": 0.2,
+      "lambdaGbSegundoArmUsd": 0.0000133334,
+      "apiGatewayHttpPorMilhaoUsd": 1.0,
+      "cloudWatchLogsIngestaoPorGbUsd": 0.5,
+      "cloudWatchLogsArmazenamentoPorGbMesUsd": 0.03,
+      "logKbPorConsulta": 2.0,
+      "fonte": "https://aws.amazon.com/lambda/pricing/ ; https://aws.amazon.com/api-gateway/pricing/ ; https://aws.amazon.com/cloudwatch/pricing/",
+      "dataConsulta": "2026-12-14"
+    },
+    "dados": {
+      "assinaturaFeedCuponsUsdMes": 20.0,
+      "fonte": "Hipótese explícita de negócio (assinatura fictícia de feed de cupons em tempo real)",
+      "dataConsulta": "2026-12-14"
+    }
+  },
+  "buyer": {
+    "consultas": {
+      "gastoMedioPorTarefaUsdc": 0.05,
+      "assinaturasKmsPorTarefa": 2,
+      "fonte": "Medição do cenário C1 validado na F07/F10 (cupom 0,03 + frete 0,02 USDC)",
+      "dataConsulta": "2026-12-14"
+    },
+    "bedrock": {
+      "modelo": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "tokensEntradaMediosPorTarefa": 4500,
+      "tokensSaidaMediosPorTarefa": 850,
+      "precoInputPorMilhaoUsd": 1.1,
+      "precoOutputPorMilhaoUsd": 5.5,
+      "fonte": "https://aws.amazon.com/bedrock/pricing/",
+      "dataConsulta": "2026-12-14"
+    },
+    "kms": {
+      "chaveAssimetricaUsdMes": 1.0,
+      "signPor10MilUsd": 0.15,
+      "fonte": "https://aws.amazon.com/kms/pricing/",
+      "dataConsulta": "2026-12-14"
+    },
+    "aws": {
+      "lambdaWorkerMemoriaGb": 0.5,
+      "lambdaWorkerDuracaoSegundosPorTarefa": 6.0,
+      "lambdaApiMemoriaGb": 0.5,
+      "lambdaApiDuracaoSegundosPorTarefa": 0.15,
+      "requisicoesApiPorTarefa": 4,
+      "lambdaRequisicoesPorMilhaoUsd": 0.2,
+      "lambdaGbSegundoArmUsd": 0.0000133334,
+      "apiGatewayHttpPorMilhaoUsd": 1.0,
+      "dynamoWruPorTarefa": 10,
+      "dynamoRruPorTarefa": 12,
+      "dynamoWruPorMilhaoUsd": 0.625,
+      "dynamoRruPorMilhaoUsd": 0.125,
+      "cognitoMauGratuitos": 10000,
+      "cognitoMauExcedenteUsd": 0.015,
+      "usuariosAtivosMes": 100,
+      "fonte": "https://aws.amazon.com/lambda/pricing/ ; https://aws.amazon.com/dynamodb/pricing/ ; https://aws.amazon.com/cognito/pricing/",
+      "dataConsulta": "2026-12-14"
+    },
+    "economiaReferencia": {
+      "economiaMediaPorTarefaBrl": 12.0,
+      "taxaCambioBrlPorUsdIlustrativa": 5.8,
+      "fonte": "Referência preliminar dos cenários C1/C1b/C1c (valor consolidado na F12)",
+      "dataConsulta": "2026-12-14"
+    }
+  }
+}
