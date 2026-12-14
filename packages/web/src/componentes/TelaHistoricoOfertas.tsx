@@ -65,6 +65,7 @@ export function TelaHistorico({ api, aoSelecionar }: PropsTelaHistorico) {
 
 export function TelaOfertas({ api }: { readonly api: ClienteApi }) {
   const [ofertas, setOfertas] = useState<OfertaSellerPublica[]>([]);
+  const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,6 +81,11 @@ export function TelaOfertas({ api }: { readonly api: ClienteApi }) {
         if (ativo) {
           setErro(err instanceof Error ? err.message : 'Erro ao consultar ofertas');
         }
+      })
+      .finally(() => {
+        if (ativo) {
+          setCarregando(false);
+        }
       });
     return () => {
       ativo = false;
@@ -89,37 +95,49 @@ export function TelaOfertas({ api }: { readonly api: ClienteApi }) {
   return (
     <section className="card">
       <h2>Ofertas pagas do seller (público)</h2>
+      <p className="subtitulo">
+        Vitrine pública (<code>GET /ofertas</code>) com preço em USDC, cobertura e frequência de
+        atualização de cada rota paga.
+      </p>
       {erro && (
         <p className="erro" role="alert">
           {erro}
         </p>
       )}
-      <div className="tabela-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Endpoint</th>
-              <th>Preço (USDC)</th>
-              <th>Cobertura</th>
-              <th>Atualização</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ofertas.map((o) => (
-              <tr key={o.id}>
-                <td>
-                  <code>
-                    {o.metodo} {o.caminho}
-                  </code>
-                </td>
-                <td>{o.precoUSDC}</td>
-                <td>{o.cobertura}</td>
-                <td>{o.atualizacao}</td>
+      {carregando ? (
+        <p>Carregando ofertas...</p>
+      ) : ofertas.length === 0 ? (
+        <p>Nenhuma oferta disponível no momento.</p>
+      ) : (
+        <div className="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Endpoint</th>
+                <th>Preço (USDC)</th>
+                <th>Cobertura</th>
+                <th>Atualização</th>
+                <th>Quando usar</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {ofertas.map((o) => (
+                <tr key={o.id}>
+                  <td>
+                    <code>
+                      {o.metodo} {o.caminho}
+                    </code>
+                  </td>
+                  <td>{o.preco?.usdc ?? o.precoUSDC ?? '-'}</td>
+                  <td>{o.cobertura}</td>
+                  <td>{o.atualizacao}</td>
+                  <td>{o.util ?? '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

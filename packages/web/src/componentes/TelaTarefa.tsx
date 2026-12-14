@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { ClienteApi, DetalhesTarefaWeb, EventoTarefaWeb } from '../api.js';
 
 function formatarUsdcDeAtomico(atomicoStr: string): string {
@@ -181,7 +183,9 @@ export function TelaTarefa({ api, tarefaId }: PropsTelaTarefa) {
       {tarefa.resposta && (
         <div className="resposta-final">
           <h3>Resultado do agente</h3>
-          <pre>{tarefa.resposta}</pre>
+          <div className="markdown-body">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{tarefa.resposta}</ReactMarkdown>
+          </div>
         </div>
       )}
     </section>

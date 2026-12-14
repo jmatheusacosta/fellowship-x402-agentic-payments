@@ -6,6 +6,7 @@ import { App } from '../src/App.js';
 import { criarClienteApi, ErroApi, ErroNaoAutorizado, type ClienteApi } from '../src/api.js';
 import { configurarAmplify, servicoAuthCognito, type ServicoAuth } from '../src/auth.js';
 import { carregarConfigRuntime } from '../src/config.js';
+import { TelaHistorico, TelaOfertas } from '../src/componentes/TelaHistoricoOfertas.js';
 import { TelaNovaTarefa } from '../src/componentes/TelaNovaTarefa.js';
 import { TelaTarefa } from '../src/componentes/TelaTarefa.js';
 
@@ -139,7 +140,7 @@ describe('API client (@app/web)', () => {
       }
       if (url.endsWith('/ofertas')) {
         return Promise.resolve(
-          new Response(JSON.stringify({ ofertas: [{ id: 'agg' }] }), { status: 200 }),
+          new Response(JSON.stringify([{ id: 'agg', preco: { usdc: '0.01' } }]), { status: 200 }),
         );
       }
       return Promise.resolve(new Response(JSON.stringify({ erro: 'Inválido' }), { status: 400 }));
@@ -155,7 +156,7 @@ describe('API client (@app/web)', () => {
     expect((await api.criarTarefa('Pedido', '0.03')).tarefaId).toBe('t1');
     expect(await api.listarTarefas()).toEqual([]);
     expect((await api.buscarTarefa('t1')).tarefaId).toBe('t1');
-    expect(await api.listarOfertasSeller()).toEqual([{ id: 'agg' }]);
+    expect(await api.listarOfertasSeller()).toEqual([{ id: 'agg', preco: { usdc: '0.01' } }]);
 
     const apiErro = criarClienteApi({
       buyerApiUrl: 'https://buyer.teste',
@@ -233,7 +234,7 @@ describe('TelaTarefa', () => {
         disponivelAtomico: '0',
         reservadoAtomico: '0',
         gastoAtomico: '30000',
-        resposta: 'Loja A garantida por R$ 200,00.',
+        resposta: '## Resultado\n\n| Loja | Total |\n|---|---|\n| Loja A | R$ 200,00 |',
         criadoEm: '2026-12-13T00:00:00Z',
         atualizadoEm: '2026-12-13T00:00:10Z',
         eventos: [
@@ -257,7 +258,37 @@ describe('TelaTarefa', () => {
     expect(await screen.findByText(/Pagamento bloqueado: TETO_INSUFICIENTE/i)).toBeInTheDocument();
     const linkTx = screen.getByRole('link', { name: /Ver transação na Base Sepolia/i });
     expect(linkTx).toHaveAttribute('href', 'https://sepolia.basescan.org/tx/0xabc123456789');
-    expect(screen.getByText(/Loja A garantida por R\$ 200,00/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Resultado' })).toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByText(/Loja A/i)).toBeInTheDocument();
+  });
+});
+
+describe('TelaOfertas e TelaHistorico', () => {
+  it('exibe tabela de ofertas públicas e lista de histórico', async () => {
+    const api = {
+      listarOfertasSeller: vi.fn(() =>
+        Promise.resolve([
+          {
+            id: 'loja-cupons',
+            metodo: 'POST',
+            caminho: '/loja/cupons/aplicaveis',
+            preco: { usdc: '0.03', atomico: '30000', ativo: '0x036', rede: 'eip155:84532' },
+            cobertura: '3 lojas',
+            atualizacao: 'Tempo real',
+            util: 'Confirmar cupom exato',
+          },
+        ]),
+      ),
+      listarTarefas: vi.fn(() => Promise.resolve([])),
+    } as unknown as ClienteApi;
+
+    render(<TelaOfertas api={api} />);
+    expect(await screen.findByText('0.03')).toBeInTheDocument();
+    expect(screen.getByText('Confirmar cupom exato')).toBeInTheDocument();
+
+    render(<TelaHistorico api={api} aoSelecionar={vi.fn()} />);
+    expect(await screen.findByText(/Nenhuma tarefa executada ainda/i)).toBeInTheDocument();
   });
 });
 

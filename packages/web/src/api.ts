@@ -51,10 +51,16 @@ export interface OfertaSellerPublica {
   readonly id: string;
   readonly metodo: string;
   readonly caminho: string;
-  readonly precoUSDC: string;
-  readonly descricao: string;
+  readonly preco?: {
+    readonly usdc: string;
+    readonly atomico: string;
+    readonly ativo: string;
+    readonly rede: string;
+  };
+  readonly precoUSDC?: string;
   readonly cobertura: string;
   readonly atualizacao: string;
+  readonly util?: string;
 }
 
 export interface ClienteApi {
@@ -135,8 +141,9 @@ export function criarClienteApi(opcoes: OpcoesClienteApi): ClienteApi {
       if (!resp.ok) {
         throw new ErroApi(resp.status, 'Erro ao consultar ofertas públicas do seller');
       }
-      const dados = (await resp.json()) as { ofertas: OfertaSellerPublica[] };
-      return dados.ofertas;
+      const dados = (await resp.json()) as
+        OfertaSellerPublica[] | { ofertas?: OfertaSellerPublica[] };
+      return Array.isArray(dados) ? dados : (dados.ofertas ?? []);
     },
   };
 }

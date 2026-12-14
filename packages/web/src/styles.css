@@ -237,13 +237,40 @@ button.secundario {
   color: #475569;
 }
 
-.resposta-final pre {
-  white-space: pre-wrap;
-  font-family: inherit;
+.resposta-final .markdown-body {
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
-  padding: 1rem;
+  padding: 1rem 1.25rem;
   border-radius: 8px;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3 {
+  margin-top: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.markdown-body h1:first-child,
+.markdown-body h2:first-child,
+.markdown-body h3:first-child {
+  margin-top: 0;
+}
+
+.markdown-body table {
+  margin: 0.75rem 0;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.markdown-body th {
+  background: #f1f5f9;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  padding-left: 1.4rem;
 }
 
 .lista-historico {
