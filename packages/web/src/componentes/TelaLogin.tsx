@@ -1,5 +1,6 @@
 import { useState, type SyntheticEvent } from 'react';
 import type { ServicoAuth } from '../auth.js';
+import { IconeCadeado, IconeCheck, IconeMarcaSmartCart } from './Icones.js';
 
 interface PropsTelaLogin {
   readonly auth: ServicoAuth;
@@ -47,72 +48,107 @@ export function TelaLogin({ auth, aoAutenticar }: PropsTelaLogin) {
   }
 
   return (
-    <section className="card login-card">
-      <h1>Comprador Agêntico x402</h1>
-      <p className="subtitulo">Acesso restrito a contas convidadas (Cognito)</p>
+    <div className="login-pagina">
+      <section className="card login-card">
+        <div className="login-topo">
+          <div className="marca-logo" aria-hidden="true">
+            <IconeMarcaSmartCart tamanho={20} />
+          </div>
+          <div>
+            <h1>SmartCart</h1>
+            <p className="subtitulo" style={{ margin: 0 }}>
+              Agente de Compras Inteligentes via x402
+            </p>
+          </div>
+        </div>
 
-      {!etapaNovaSenha ? (
-        <form onSubmit={(e) => void aoEnviarLogin(e)} className="formulario">
-          <label>
-            E-mail
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-              }}
-              required
-              autoComplete="username"
-              placeholder="seu-email@exemplo.com"
-            />
-          </label>
-          <label>
-            Senha
-            <input
-              type="password"
-              value={senha}
-              onChange={(e) => {
-                setSenha(e.target.value);
-              }}
-              required
-              autoComplete="current-password"
-            />
-          </label>
-          {erro && (
-            <p className="erro" role="alert">
-              {erro}
+        <span className="badge badge-neutro">
+          <IconeCadeado tamanho={13} />
+          Acesso exclusivo por convite (Amazon Cognito)
+        </span>
+
+        <ul className="login-resumo">
+          <li>
+            <IconeCheck tamanho={15} />
+            <span>Consulta catálogos gratuitos antes de gastar qualquer centavo.</span>
+          </li>
+          <li>
+            <IconeCheck tamanho={15} />
+            <span>Compra cupons exclusivos e frete via x402 só quando compensa.</span>
+          </li>
+          <li>
+            <IconeCheck tamanho={15} />
+            <span>Teto de gasto em USDC travado no backend com custódia AWS KMS.</span>
+          </li>
+        </ul>
+
+        {!etapaNovaSenha ? (
+          <form onSubmit={(e) => void aoEnviarLogin(e)} className="formulario">
+            <label>
+              E-mail
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                }}
+                required
+                autoComplete="username"
+                placeholder="seu-email@exemplo.com"
+              />
+            </label>
+            <label>
+              Senha
+              <input
+                type="password"
+                value={senha}
+                onChange={(e) => {
+                  setSenha(e.target.value);
+                }}
+                required
+                autoComplete="current-password"
+              />
+            </label>
+            {erro && (
+              <p className="erro" role="alert">
+                {erro}
+              </p>
+            )}
+            <button type="submit" disabled={carregando}>
+              {carregando ? 'Entrando...' : 'Entrar'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={(e) => void aoEnviarNovaSenha(e)} className="formulario">
+            <p className="aviso">Primeiro acesso detectado. Defina sua nova senha definitiva:</p>
+            <label>
+              Nova senha
+              <input
+                type="password"
+                value={novaSenha}
+                onChange={(e) => {
+                  setNovaSenha(e.target.value);
+                }}
+                required
+                minLength={12}
+                autoComplete="new-password"
+              />
+            </label>
+            <p className="login-dica">
+              Requisitos mínimos: 12+ caracteres, incluindo letra maiúscula, minúscula, número e
+              símbolo.
             </p>
-          )}
-          <button type="submit" disabled={carregando}>
-            {carregando ? 'Entrando...' : 'Entrar'}
-          </button>
-        </form>
-      ) : (
-        <form onSubmit={(e) => void aoEnviarNovaSenha(e)} className="formulario">
-          <p className="aviso">Primeiro acesso detectado. Defina sua nova senha definitiva:</p>
-          <label>
-            Nova senha
-            <input
-              type="password"
-              value={novaSenha}
-              onChange={(e) => {
-                setNovaSenha(e.target.value);
-              }}
-              required
-              minLength={12}
-              autoComplete="new-password"
-            />
-          </label>
-          {erro && (
-            <p className="erro" role="alert">
-              {erro}
-            </p>
-          )}
-          <button type="submit" disabled={carregando}>
-            {carregando ? 'Salvando...' : 'Confirmar nova senha'}
-          </button>
-        </form>
-      )}
-    </section>
+            {erro && (
+              <p className="erro" role="alert">
+                {erro}
+              </p>
+            )}
+            <button type="submit" disabled={carregando}>
+              {carregando ? 'Salvando...' : 'Confirmar nova senha'}
+            </button>
+          </form>
+        )}
+      </section>
+    </div>
   );
 }
