@@ -6,9 +6,12 @@ import { App } from '../src/App.js';
 import { criarClienteApi, ErroApi, ErroNaoAutorizado, type ClienteApi } from '../src/api.js';
 import { configurarAmplify, servicoAuthCognito, type ServicoAuth } from '../src/auth.js';
 import { carregarConfigRuntime } from '../src/config.js';
+import { CabecalhoSmartCart } from '../src/componentes/CabecalhoSmartCart.js';
 import { TelaHistorico, TelaOfertas } from '../src/componentes/TelaHistoricoOfertas.js';
+import { TelaLogin } from '../src/componentes/TelaLogin.js';
 import { TelaNovaTarefa } from '../src/componentes/TelaNovaTarefa.js';
 import { TelaTarefa } from '../src/componentes/TelaTarefa.js';
+import { criarAmbienteMockDev } from '../src/dev-mock.js';
 
 vi.mock('aws-amplify/auth', () => ({
   signIn: vi.fn(),
@@ -330,7 +333,7 @@ describe('App (fluxo de login e sessão)', () => {
       />,
     );
 
-    expect(await screen.findByText(/Acesso restrito a contas convidadas/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Acesso exclusivo por convite/i)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'u@teste.com' } });
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'TempPass!1234' } });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
@@ -342,5 +345,74 @@ describe('App (fluxo de login e sessão)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar nova senha' }));
 
     expect(await screen.findByText(/Nova tarefa de compra/i)).toBeInTheDocument();
+    expect(screen.getByText(/Base Sepolia · eip155:84532/i)).toBeInTheDocument();
+  });
+
+  it('exibe erro acessível no login e suporta modo demonstração local', async () => {
+    const authErro: ServicoAuth = {
+      entrar: vi.fn(() => Promise.reject(new Error('Credenciais inválidas'))),
+      confirmarNovaSenha: vi.fn(),
+      obterAccessToken: vi.fn(() => Promise.resolve(undefined)),
+      sair: vi.fn(),
+    };
+
+    render(<TelaLogin auth={authErro} aoAutenticar={vi.fn()} />);
+    expect(screen.getByText(/Consulta catálogos gratuitos/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Credenciais inválidas');
+
+    const mock = criarAmbienteMockDev();
+    render(
+      <App
+        configRuntime={{
+          regiao: 'us-east-1',
+          userPoolId: 'mock-pool',
+          userPoolClientId: 'mock-client',
+          buyerApiUrl: 'https://buyer.mock.local',
+          sellerUrl: 'https://seller.mock.local',
+        }}
+        auth={mock.auth}
+        apiOverride={mock.api}
+        modoMockDev
+      />,
+    );
+
+    expect(
+      await screen.findByText(/Modo demonstração local \(dados simulados — fora da AWS\)/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Histórico/i }));
+    expect(await screen.findByText(/mouse-m3/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Ofertas do seller/i }));
+    expect(await screen.findByText(/\/loja\/cupons\/aplicaveis/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
+    expect(await screen.findByText(/Acesso exclusivo por convite/i)).toBeInTheDocument();
+  });
+});
+
+describe('CabecalhoSmartCart', () => {
+  it('destaca aba ativa e dispara callbacks de navegação e saída', () => {
+    const aoMudarAba = vi.fn();
+    const aoSair = vi.fn();
+    render(
+      <CabecalhoSmartCart
+        rede="eip155:84532"
+        abaAtiva="nova"
+        temTarefaSelecionada
+        aoMudarAba={aoMudarAba}
+        aoSair={aoSair}
+      />,
+    );
+
+    expect(screen.getByText('SmartCart')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nova tarefa/i })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Tarefa atual/i }));
+    expect(aoMudarAba).toHaveBeenCalledWith('tarefa');
+    fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
+    expect(aoSair).toHaveBeenCalledTimes(1);
   });
 });
