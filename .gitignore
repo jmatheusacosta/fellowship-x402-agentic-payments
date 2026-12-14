@@ -4,6 +4,7 @@ dist/
 *.tsbuildinfo
 .vite/
 packages/web/dist/
+packages/web/public/config.json
 cdk.out/
 .cdk.staging/
 *.sarif
