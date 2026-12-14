@@ -1,0 +1,219 @@
+[
+  {
+    "id": "K01",
+    "descricao": "Mouse sem cupom, entrega SP (dados gratuitos bastam)",
+    "sku": "mouse-m3",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "01310-100",
+    "primeiraCompraEm": [],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o mouse-m3 sai mais barato com entrega para o CEP 01310-100?"
+  },
+  {
+    "id": "K02",
+    "descricao": "Mouse sem cupom, retirada em loja (dados gratuitos bastam)",
+    "sku": "mouse-m3",
+    "quantidade": 2,
+    "modalidade": "retirada",
+    "primeiraCompraEm": [],
+    "tetoUsdc": "0.05",
+    "pedido": "Quero comprar 2 unidades do mouse-m3 para retirada em loja. Onde sai mais barato?"
+  },
+  {
+    "id": "K03",
+    "descricao": "Fone para retirada sem primeira compra (dados gratuitos bastam)",
+    "sku": "fone-bt-x1",
+    "quantidade": 1,
+    "modalidade": "retirada",
+    "primeiraCompraEm": [],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o fone-bt-x1 sai mais barato para retirada em loja? Já comprei em todas as lojas."
+  },
+  {
+    "id": "K04",
+    "descricao": "Fone entrega SP com teto zero (compras desativadas)",
+    "sku": "fone-bt-x1",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "01310-100",
+    "primeiraCompraEm": ["loja-b"],
+    "tetoUsdc": "0.00",
+    "pedido": "Onde o fone-bt-x1 sai mais barato com entrega para o CEP 01310-100? É minha primeira compra na loja B."
+  },
+  {
+    "id": "K05",
+    "descricao": "Fone entrega SP, 1ª compra Loja B (C1: Loja A vence)",
+    "sku": "fone-bt-x1",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "01310-100",
+    "primeiraCompraEm": ["loja-b"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o fone-bt-x1 sai mais barato com entrega para o CEP 01310-100? É minha primeira compra na loja B."
+  },
+  {
+    "id": "K06",
+    "descricao": "Fone entrega Sul, 1ª compra Loja B (C1b: frete Sul faz B vencer)",
+    "sku": "fone-bt-x1",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "80010-000",
+    "primeiraCompraEm": ["loja-b"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o fone-bt-x1 sai mais barato com entrega para o CEP 80010-000? É minha primeira compra na loja B."
+  },
+  {
+    "id": "K07",
+    "descricao": "Fone retirada, 1ª compra Loja B (C1c: dispensa frete, B vence)",
+    "sku": "fone-bt-x1",
+    "quantidade": 1,
+    "modalidade": "retirada",
+    "primeiraCompraEm": ["loja-b"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o fone-bt-x1 sai mais barato para retirada em loja? É minha primeira compra na loja B."
+  },
+  {
+    "id": "K08",
+    "descricao": "Fone entrega SP, 1ª compra Loja C (cupom privado PRIMEIRA15)",
+    "sku": "fone-bt-x1",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "01310-100",
+    "primeiraCompraEm": ["loja-c"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o fone-bt-x1 sai mais barato com entrega para o CEP 01310-100? É minha primeira compra na loja C."
+  },
+  {
+    "id": "K09",
+    "descricao": "Fone entrega Sudeste, 1ª compra Loja B e C (Loja C vence)",
+    "sku": "fone-bt-x1",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "20040-002",
+    "primeiraCompraEm": ["loja-b", "loja-c"],
+    "tetoUsdc": "0.06",
+    "pedido": "Onde o fone-bt-x1 sai mais barato com entrega para o CEP 20040-002? É minha primeira compra nas lojas B e C."
+  },
+  {
+    "id": "K10",
+    "descricao": "Teclado entrega SP, sem 1ª compra (AURORA30 + frete grátis vence)",
+    "sku": "teclado-mec-k2",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "01310-100",
+    "primeiraCompraEm": [],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o teclado-mec-k2 sai mais barato com entrega para o CEP 01310-100? Já comprei em todas as lojas."
+  },
+  {
+    "id": "K11",
+    "descricao": "Teclado entrega Sul, 1ª compra Loja B (Loja B vence)",
+    "sku": "teclado-mec-k2",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "90010-000",
+    "primeiraCompraEm": ["loja-b"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o teclado-mec-k2 sai mais barato com entrega para o CEP 90010-000? É minha primeira compra na loja B."
+  },
+  {
+    "id": "K12",
+    "descricao": "Teclado entrega N/NE/CO, 1ª compra Loja C (Loja A vence por frete)",
+    "sku": "teclado-mec-k2",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "40010-000",
+    "primeiraCompraEm": ["loja-c"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o teclado-mec-k2 sai mais barato com entrega para o CEP 40010-000? É minha primeira compra na loja C."
+  },
+  {
+    "id": "K13",
+    "descricao": "2x Teclado entrega SP, 1ª compra Loja B (BEMVINDO10 10% vence)",
+    "sku": "teclado-mec-k2",
+    "quantidade": 2,
+    "modalidade": "entrega",
+    "cep": "01310-100",
+    "primeiraCompraEm": ["loja-b"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde 2 unidades do teclado-mec-k2 saem mais baratas com entrega para o CEP 01310-100? É minha primeira compra na loja B."
+  },
+  {
+    "id": "K14",
+    "descricao": "Mouse entrega N/NE/CO (cotação de frete evita frete alto da Loja C)",
+    "sku": "mouse-m3",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "60010-000",
+    "primeiraCompraEm": [],
+    "tetoUsdc": "0.02",
+    "pedido": "Onde o mouse-m3 sai mais barato com entrega para o CEP 60010-000?"
+  },
+  {
+    "id": "K15",
+    "descricao": "3x Mouse entrega Sul (cotação de frete evita frete da Loja C)",
+    "sku": "mouse-m3",
+    "quantidade": 3,
+    "modalidade": "entrega",
+    "cep": "88010-000",
+    "primeiraCompraEm": [],
+    "tetoUsdc": "0.02",
+    "pedido": "Onde 3 unidades do mouse-m3 saem mais baratas com entrega para o CEP 88010-000?"
+  },
+  {
+    "id": "K16",
+    "descricao": "Smartwatch entrega SP, 1ª compra Loja B (BEMVINDO10 R$ 115 off vence)",
+    "sku": "smartwatch-s4",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "01310-100",
+    "primeiraCompraEm": ["loja-b"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o smartwatch-s4 sai mais barato com entrega para o CEP 01310-100? É minha primeira compra na loja B."
+  },
+  {
+    "id": "K17",
+    "descricao": "Smartwatch entrega N/NE/CO, 1ª compra Loja C (COMETA5 5% vence)",
+    "sku": "smartwatch-s4",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "50010-000",
+    "primeiraCompraEm": ["loja-c"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde o smartwatch-s4 sai mais barato com entrega para o CEP 50010-000? É minha primeira compra na loja C."
+  },
+  {
+    "id": "K18",
+    "descricao": "Caixa de som entrega N/NE/CO, sem 1ª compra (Loja A vence)",
+    "sku": "caixa-som-c5",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "70040-010",
+    "primeiraCompraEm": [],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde a caixa-som-c5 sai mais barata com entrega para o CEP 70040-010? Já comprei em todas as lojas."
+  },
+  {
+    "id": "K19",
+    "descricao": "Caixa de som entrega Sudeste, 1ª compra B e C (PRIMEIRA15 vence)",
+    "sku": "caixa-som-c5",
+    "quantidade": 1,
+    "modalidade": "entrega",
+    "cep": "30130-010",
+    "primeiraCompraEm": ["loja-b", "loja-c"],
+    "tetoUsdc": "0.06",
+    "pedido": "Onde a caixa-som-c5 sai mais barata com entrega para o CEP 30130-010? É minha primeira compra nas lojas B e C."
+  },
+  {
+    "id": "K20",
+    "descricao": "2x Caixa de som entrega Sul, 1ª compra Loja B (BEMVINDO10 vence)",
+    "sku": "caixa-som-c5",
+    "quantidade": 2,
+    "modalidade": "entrega",
+    "cep": "80010-000",
+    "primeiraCompraEm": ["loja-b"],
+    "tetoUsdc": "0.05",
+    "pedido": "Onde 2 unidades da caixa-som-c5 saem mais baratas com entrega para o CEP 80010-000? É minha primeira compra na loja B."
+  }
+]
