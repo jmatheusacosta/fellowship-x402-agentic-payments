@@ -1,77 +1,23 @@
 import { useEffect, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import type { ClienteApi, DetalhesTarefaWeb, EventoTarefaWeb } from '../api.js';
-
-function formatarUsdcDeAtomico(atomicoStr: string): string {
-  const valor = BigInt(atomicoStr || '0');
-  const inteiro = valor / 1_000_000n;
-  const resto = valor % 1_000_000n;
-  if (resto === 0n) {
-    return inteiro.toString();
-  }
-  const fracao = resto.toString().padStart(6, '0').replace(/0+$/, '');
-  return `${inteiro.toString()}.${fracao}`;
-}
-
-function lerCampo(det: Record<string, unknown>, campo: string, padrao = ''): string {
-  const valor = det[campo];
-  return typeof valor === 'string' ? valor : padrao;
-}
-
-function textoEvento(ev: EventoTarefaWeb): {
-  icone: string;
-  titulo: string;
-  extra?: string;
-  txHash?: string;
-} {
-  const det = ev.detalhes;
-  switch (ev.tipo) {
-    case 'PAGAMENTO_AUTORIZADO':
-      return {
-        icone: '✅',
-        titulo: `Pagamento autorizado (${lerCampo(det, 'fornecedorId')})`,
-      };
-    case 'PAGAMENTO_BLOQUEADO': {
-      const extra = lerCampo(det, 'mensagem');
-      return {
-        icone: '⛔',
-        titulo: `Pagamento bloqueado: ${lerCampo(det, 'motivo', 'BLOQUEADO')}`,
-        ...(extra ? { extra } : {}),
-      };
-    }
-    case 'PAGAMENTO_CONFIRMADO': {
-      const txHash = lerCampo(det, 'txHash');
-      return {
-        icone: '💸',
-        titulo: `Pagamento confirmado (${lerCampo(det, 'fornecedorId')})`,
-        ...(txHash ? { txHash } : {}),
-      };
-    }
-    case 'PAGAMENTO_FALHOU':
-      return {
-        icone: '⚠️',
-        titulo: `Pagamento falhou: ${lerCampo(det, 'motivo')}`,
-      };
-    case 'CATALOGO_CONSULTADO':
-      return { icone: '🔎', titulo: 'Catálogo gratuito consultado' };
-    case 'DECISAO_AGENTE':
-      return { icone: '🤖', titulo: `Ferramenta acionada: ${lerCampo(det, 'ferramenta')}` };
-    case 'RESPOSTA_FINAL':
-      return { icone: '🏁', titulo: 'Resposta final gerada' };
-    case 'TAREFA_CRIADA':
-      return { icone: '📝', titulo: 'Tarefa criada na fila' };
-    default:
-      return { icone: '•', titulo: ev.tipo };
-  }
-}
+import type { ClienteApi, DetalhesTarefaWeb } from '../api.js';
+import { BarraOrcamento } from './BarraOrcamento.js';
+import { CardRecomendacao } from './CardRecomendacao.js';
+import { LinhaDoTempoX402 } from './LinhaDoTempoX402.js';
 
 interface PropsTelaTarefa {
   readonly api: ClienteApi;
   readonly tarefaId: string;
+  readonly aoNovaConsulta?: () => void;
 }
 
-export function TelaTarefa({ api, tarefaId }: PropsTelaTarefa) {
+const CLASSE_STATUS: Record<string, string> = {
+  PENDENTE: 'badge-neutro',
+  EXECUTANDO: 'badge-aviso',
+  CONCLUIDA: 'badge-sucesso',
+  FALHOU: 'badge-erro',
+};
+
+export function TelaTarefa({ api, tarefaId, aoNovaConsulta }: PropsTelaTarefa) {
   const [tarefa, setTarefa] = useState<DetalhesTarefaWeb | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -121,73 +67,77 @@ export function TelaTarefa({ api, tarefaId }: PropsTelaTarefa) {
 
   if (!tarefa) {
     return (
-      <section className="card">
-        <p>Carregando tarefa...</p>
+      <section className="card estado-carregando" aria-busy="true">
+        <p className="subtitulo">Carregando tarefa...</p>
       </section>
     );
   }
 
+  const emExecucao = tarefa.status === 'PENDENTE' || tarefa.status === 'EXECUTANDO';
+
   return (
-    <section className="card">
-      <div className="cabecalho-tarefa">
-        <h2>Tarefa {tarefa.tarefaId.slice(0, 8)}</h2>
-        <span className={`badge status-${tarefa.status.toLowerCase()}`}>{tarefa.status}</span>
-      </div>
-
-      <p className="pedido-texto">
-        <strong>Pedido:</strong> {tarefa.pedido}
-      </p>
-
-      <div className="metricas">
-        <div>
-          <span>Teto</span>
-          <strong>{tarefa.tetoUsdc} USDC</strong>
-        </div>
-        <div>
-          <span>Gasto</span>
-          <strong>{tarefa.gastoUsdc} USDC</strong>
-        </div>
-        <div>
-          <span>Disponível</span>
-          <strong>{formatarUsdcDeAtomico(tarefa.disponivelAtomico)} USDC</strong>
-        </div>
-      </div>
-
-      <h3>Linha do tempo</h3>
-      <ul className="timeline">
-        {tarefa.eventos.map((ev, idx) => {
-          const info = textoEvento(ev);
-          return (
-            <li key={`${ev.timestamp}-${String(idx)}`}>
-              <span className="icone">{info.icone}</span>
-              <div>
-                <strong>{info.titulo}</strong>
-                {info.extra && <p className="detalhe-evento">{info.extra}</p>}
-                {info.txHash && (
-                  <p className="detalhe-evento">
-                    <a
-                      href={`https://sepolia.basescan.org/tx/${info.txHash}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Ver transação na Base Sepolia ({info.txHash.slice(0, 10)}...)
-                    </a>
-                  </p>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-
-      {tarefa.resposta && (
-        <div className="resposta-final">
-          <h3>Resultado do agente</h3>
-          <div className="markdown-body">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{tarefa.resposta}</ReactMarkdown>
+    <div className="grade-tarefa">
+      <div className="coluna-principal">
+        <section className="card">
+          <div className="cabecalho-tarefa">
+            <h2 style={{ marginBottom: 0 }}>Tarefa {tarefa.tarefaId.slice(0, 8)}</h2>
+            <span className={`badge ${CLASSE_STATUS[tarefa.status] ?? 'badge-neutro'}`}>
+              {tarefa.status}
+            </span>
           </div>
-        </div>
-      )}
-    </section>
+
+          {emExecucao && (
+            <p className="aviso" aria-live="polite" style={{ marginTop: '0.75rem' }}>
+              Agente em execução — atualizando em tempo real
+            </p>
+          )}
+
+          <p className="pedido-texto" style={{ marginBottom: 0 }}>
+            <strong>Pedido:</strong> {tarefa.pedido}
+          </p>
+        </section>
+
+        {tarefa.status === 'CONCLUIDA' && <CardRecomendacao tarefa={tarefa} />}
+
+        <LinhaDoTempoX402 eventos={tarefa.eventos} statusTarefa={tarefa.status} />
+      </div>
+
+      <aside className="coluna-lateral">
+        <BarraOrcamento
+          tetoAtomico={tarefa.tetoAtomico}
+          gastoAtomico={tarefa.gastoAtomico}
+          reservadoAtomico={tarefa.reservadoAtomico}
+          disponivelAtomico={tarefa.disponivelAtomico}
+        />
+
+        <section className="card">
+          <h3>Detalhes da execução</h3>
+          <dl className="lista-meta">
+            <div>
+              <dt>ID completo</dt>
+              <dd className="mono">{tarefa.tarefaId}</dd>
+            </div>
+            <div>
+              <dt>Criada em</dt>
+              <dd className="tabular">{tarefa.criadoEm}</dd>
+            </div>
+            <div>
+              <dt>Atualizada em</dt>
+              <dd className="tabular">{tarefa.atualizadoEm}</dd>
+            </div>
+          </dl>
+          {aoNovaConsulta && (
+            <button
+              type="button"
+              className="secundario"
+              style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem' }}
+              onClick={aoNovaConsulta}
+            >
+              Nova consulta
+            </button>
+          )}
+        </section>
+      </aside>
+    </div>
   );
 }
