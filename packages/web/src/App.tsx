@@ -1,25 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { criarClienteApi, type ClienteApi, type ConfigBackend, ErroNaoAutorizado } from './api.js';
 import { configurarAmplify, servicoAuthCognito, type ServicoAuth } from './auth.js';
-import { carregarConfigRuntime, type ConfigRuntime } from './config.js';
+import { CabecalhoSmartCart, type AbaSmartCart } from './componentes/CabecalhoSmartCart.js';
 import { TelaHistorico, TelaOfertas } from './componentes/TelaHistoricoOfertas.js';
 import { TelaLogin } from './componentes/TelaLogin.js';
 import { TelaNovaTarefa } from './componentes/TelaNovaTarefa.js';
 import { TelaTarefa } from './componentes/TelaTarefa.js';
-
-type Aba = 'nova' | 'tarefa' | 'historico' | 'ofertas';
+import { carregarConfigRuntime, type ConfigRuntime } from './config.js';
+import { criarAmbienteMockDev } from './dev-mock.js';
 
 export interface PropsApp {
   readonly configRuntime: ConfigRuntime;
   readonly auth?: ServicoAuth;
   readonly apiOverride?: ClienteApi;
+  readonly modoMockDev?: boolean;
 }
 
-export function App({ configRuntime, auth = servicoAuthCognito, apiOverride }: PropsApp) {
+export function App({
+  configRuntime,
+  auth = servicoAuthCognito,
+  apiOverride,
+  modoMockDev = false,
+}: PropsApp) {
   const [autenticado, setAutenticado] = useState(false);
   const [verificandoSessao, setVerificandoSessao] = useState(true);
   const [configBackend, setConfigBackend] = useState<ConfigBackend | null>(null);
-  const [aba, setAba] = useState<Aba>('nova');
+  const [aba, setAba] = useState<AbaSmartCart>('nova');
   const [tarefaSelecionadaId, setTarefaSelecionadaId] = useState<string | null>(null);
   const [erroGeral, setErroGeral] = useState<string | null>(null);
 
@@ -67,91 +73,61 @@ export function App({ configRuntime, auth = servicoAuthCognito, apiOverride }: P
     void carregarSessao();
   }, [carregarSessao]);
 
+  const bannerMock = modoMockDev ? (
+    <div className="banner-mock" role="status">
+      Modo demonstração local (dados simulados — fora da AWS)
+    </div>
+  ) : null;
+
   if (verificandoSessao) {
     return (
-      <main className="container">
-        <p>Carregando sessão...</p>
-      </main>
+      <div className="layout-shell">
+        {bannerMock}
+        <main className="container">
+          <section className="card estado-carregando" aria-busy="true">
+            <h2>SmartCart</h2>
+            <p className="subtitulo">Verificando sessão autenticada...</p>
+          </section>
+        </main>
+      </div>
     );
   }
 
   if (!autenticado || !configBackend) {
     return (
-      <main className="container">
-        {erroGeral && (
-          <p className="erro" role="alert">
-            {erroGeral}
-          </p>
-        )}
-        <TelaLogin
-          auth={auth}
-          aoAutenticar={() => {
-            void carregarSessao();
-          }}
-        />
-      </main>
+      <div className="layout-shell">
+        {bannerMock}
+        <main className="container">
+          {erroGeral && (
+            <p className="erro" role="alert" style={{ marginBottom: '1rem' }}>
+              {erroGeral}
+            </p>
+          )}
+          <TelaLogin
+            auth={auth}
+            aoAutenticar={() => {
+              void carregarSessao();
+            }}
+          />
+        </main>
+      </div>
     );
   }
 
   return (
-    <div className="layout">
-      <header className="topbar">
-        <div>
-          <strong>Comprador Agêntico x402</strong>
-          <span className="rede-pill">{configBackend.rede}</span>
-        </div>
-        <nav className="menu">
-          <button
-            type="button"
-            className={aba === 'nova' ? 'ativo' : ''}
-            onClick={() => {
-              setAba('nova');
-            }}
-          >
-            Nova tarefa
-          </button>
-          {tarefaSelecionadaId && (
-            <button
-              type="button"
-              className={aba === 'tarefa' ? 'ativo' : ''}
-              onClick={() => {
-                setAba('tarefa');
-              }}
-            >
-              Tarefa atual
-            </button>
-          )}
-          <button
-            type="button"
-            className={aba === 'historico' ? 'ativo' : ''}
-            onClick={() => {
-              setAba('historico');
-            }}
-          >
-            Histórico
-          </button>
-          <button
-            type="button"
-            className={aba === 'ofertas' ? 'ativo' : ''}
-            onClick={() => {
-              setAba('ofertas');
-            }}
-          >
-            Ofertas do seller
-          </button>
-          <button
-            type="button"
-            className="secundario"
-            onClick={() => {
-              void auth.sair().then(() => {
-                aoDesautorizar();
-              });
-            }}
-          >
-            Sair
-          </button>
-        </nav>
-      </header>
+    <div className="layout-shell">
+      {bannerMock}
+      <CabecalhoSmartCart
+        rede={configBackend.rede}
+        abaAtiva={aba}
+        temTarefaSelecionada={Boolean(tarefaSelecionadaId)}
+        aoMudarAba={setAba}
+        aoSair={() => {
+          void auth.sair().then(() => {
+            aoDesautorizar();
+          });
+        }}
+      />
 
       <main className="container">
         {aba === 'nova' && (
@@ -178,15 +154,28 @@ export function App({ configRuntime, auth = servicoAuthCognito, apiOverride }: P
         )}
         {aba === 'ofertas' && <TelaOfertas api={api} />}
       </main>
+
+      <footer className="rodape-shell">
+        <strong>SmartCart</strong> · protocolo <strong>x402 v2</strong> · custódia{' '}
+        <strong>AWS KMS</strong> · rede de teste <strong>Base Sepolia</strong>
+      </footer>
     </div>
   );
 }
 
+const isModoMockDev = import.meta.env.DEV && import.meta.env.MODE === 'mock';
+
 export function AppRoot() {
-  const [configRuntime, setConfigRuntime] = useState<ConfigRuntime | null>(null);
+  const mockDev = useMemo(() => (isModoMockDev ? criarAmbienteMockDev() : null), []);
+  const [configRuntime, setConfigRuntime] = useState<ConfigRuntime | null>(() =>
+    mockDev ? mockDev.configRuntime : null,
+  );
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
+    if (mockDev) {
+      return;
+    }
     carregarConfigRuntime()
       .then((cfg) => {
         configurarAmplify(cfg);
@@ -195,14 +184,17 @@ export function AppRoot() {
       .catch((err: unknown) => {
         setErro(err instanceof Error ? err.message : 'Erro ao carregar configuração');
       });
-  }, []);
+  }, [mockDev]);
 
   if (erro) {
     return (
       <main className="container">
-        <p className="erro" role="alert">
-          {erro}
-        </p>
+        <section className="card">
+          <h1>SmartCart</h1>
+          <p className="erro" role="alert">
+            {erro}
+          </p>
+        </section>
       </main>
     );
   }
@@ -210,8 +202,22 @@ export function AppRoot() {
   if (!configRuntime) {
     return (
       <main className="container">
-        <p>Carregando configuração...</p>
+        <section className="card estado-carregando" aria-busy="true">
+          <h2>SmartCart</h2>
+          <p className="subtitulo">Carregando configuração...</p>
+        </section>
       </main>
+    );
+  }
+
+  if (mockDev) {
+    return (
+      <App
+        configRuntime={configRuntime}
+        auth={mockDev.auth}
+        apiOverride={mockDev.api}
+        modoMockDev
+      />
     );
   }
 
