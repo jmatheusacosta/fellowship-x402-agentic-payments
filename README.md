@@ -1,6 +1,6 @@
-# Pagamentos Agênticos com x402 — Trilha Compras
+# SmartCart — Pagamentos Agênticos com x402 (Trilha Compras)
 
-Sistema em TypeScript de um **agente comprador (buyer)** baseado em Amazon Bedrock (`Converse` API) que consulta dados gratuitos de catálogo e decide quando **comprar informação** (cupons aplicáveis e cotações de frete) de um **vendedor (seller)** via protocolo **x402 v2** na rede Base Sepolia (`eip155:84532`), respeitando um **teto de gasto por tarefa controlado exclusivamente pelo backend** e assinando autorizações EIP-3009 dentro do **AWS KMS**.
+**SmartCart** é um sistema em TypeScript de um **agente comprador (buyer)** baseado em Amazon Bedrock (`Converse` API) que consulta dados gratuitos de catálogo e decide quando **comprar informação** (cupons aplicáveis e cotações de frete) de um **vendedor (seller)** via protocolo **x402 v2** na rede Base Sepolia (`eip155:84532`), respeitando um **teto de gasto por tarefa controlado exclusivamente pelo backend** e assinando autorizações EIP-3009 dentro do **AWS KMS**.
 
 ---
 
