@@ -445,3 +445,297 @@ textarea:focus {
   text-align: left;
   vertical-align: top;
 }
+
+/* F13b · Cenários rápidos, barra de orçamento, stepper x402 e recomendação */
+.rotulo-secao {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+  margin-bottom: 0.5rem;
+}
+
+.cenarios-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.65rem;
+}
+
+.cenario-chip {
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  padding: 0.75rem 0.85rem;
+  gap: 0.35rem;
+}
+
+.cenario-chip:hover:not(:disabled) {
+  background: var(--cor-fundo-secundario);
+  border-color: var(--cor-borda-forte);
+}
+
+.cenario-chip.ativo {
+  background: var(--cor-marca-suave);
+  border-color: var(--cor-marca);
+}
+
+.cenario-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  width: 100%;
+  font-size: 0.84rem;
+}
+
+.cenario-resumo {
+  font-size: 0.79rem;
+  font-weight: 400;
+  color: var(--cor-texto-secundario);
+  line-height: 1.35;
+}
+
+.teto-pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.btn-compacto {
+  padding: 0.32rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.btn-compacto.ativo {
+  background: var(--cor-marca-suave);
+  color: var(--cor-marca);
+  border-color: var(--cor-marca-borda);
+}
+
+.nota-seguranca {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0.65rem 0 0;
+  font-size: 0.8rem;
+  color: var(--cor-texto-secundario);
+}
+
+.nota-seguranca svg {
+  color: var(--cor-marca);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Grade 2 colunas da TelaTarefa */
+.grade-tarefa {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.coluna-lateral {
+  position: sticky;
+  top: 4.5rem;
+}
+
+@media (max-width: 960px) {
+  .grade-tarefa {
+    grid-template-columns: 1fr;
+  }
+
+  .coluna-lateral {
+    position: static;
+  }
+}
+
+.titulo-com-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+/* Barra de orçamento empilhada */
+.barra-orcamento-trilha {
+  width: 100%;
+  height: 10px;
+  background: var(--cor-fundo-secundario);
+  border-radius: var(--raio-pill);
+  overflow: hidden;
+  display: flex;
+  margin: 0.75rem 0 0.25rem;
+  border: 1px solid var(--cor-borda);
+}
+
+.barra-seg-gasto {
+  background: var(--cor-marca);
+  height: 100%;
+}
+
+.barra-seg-reservado {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--cor-aviso),
+    var(--cor-aviso) 6px,
+    #f59e0b 6px,
+    #f59e0b 12px
+  );
+  height: 100%;
+}
+
+/* Stepper x402 */
+.stepper-x402 {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 1rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .stepper-x402 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stepper-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--raio-md);
+  background: var(--cor-fundo);
+  border: 1px solid var(--cor-borda);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+}
+
+.stepper-ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor-borda-forte);
+  flex-shrink: 0;
+}
+
+.stepper-concluida {
+  background: var(--cor-sucesso-fundo);
+  border-color: var(--cor-sucesso-borda);
+  color: var(--cor-sucesso);
+}
+
+.stepper-concluida .stepper-ponto {
+  background: var(--cor-sucesso);
+}
+
+.stepper-bloqueada {
+  background: var(--cor-erro-fundo);
+  border-color: var(--cor-erro-borda);
+  color: var(--cor-erro);
+}
+
+.stepper-bloqueada .stepper-ponto {
+  background: var(--cor-erro);
+}
+
+.stepper-ativa {
+  background: var(--cor-marca-suave);
+  border-color: var(--cor-marca-borda);
+  color: var(--cor-marca);
+}
+
+.stepper-ativa .stepper-ponto {
+  background: var(--cor-marca);
+}
+
+.timeline-conteudo {
+  flex: 1;
+  min-width: 0;
+}
+
+.timeline-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.timeline-detalhe {
+  margin: 0.25rem 0 0;
+  font-size: 0.84rem;
+  color: var(--cor-texto-secundario);
+}
+
+.timeline-horario {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  color: var(--cor-texto-suave);
+}
+
+.link-basescan {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.alerta-bloqueio {
+  background: var(--cor-erro-fundo);
+}
+
+/* Faixa executiva de recomendação */
+.faixa-executiva {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--cor-borda);
+  margin-bottom: 0.85rem;
+}
+
+.faixa-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-start;
+}
+
+.faixa-rotulo {
+  font-size: 0.76rem;
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+}
+
+.faixa-valor {
+  font-size: 1rem;
+  color: var(--cor-texto);
+}
+
+.lista-meta {
+  margin: 0.5rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.lista-meta dt {
+  color: var(--cor-texto-suave);
+}
+
+.lista-meta dd {
+  margin: 0.1rem 0 0;
+  word-break: break-all;
+}

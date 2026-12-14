@@ -6,6 +6,7 @@ import type {
   ResumoTarefaWeb,
 } from './api.js';
 import type { ServicoAuth } from './auth.js';
+import type { ConfigRuntime } from './config.js';
 
 const OFERTAS_MOCK: readonly OfertaSellerPublica[] = [
   {
@@ -79,12 +80,18 @@ const TAREFAS_INICIAIS: DetalhesTarefaWeb[] = [
     ].join('\n'),
     eventos: [
       { tipo: 'TAREFA_CRIADA', timestamp: '2026-12-14T15:00:00Z', detalhes: {} },
+      { tipo: 'CATALOGO_CONSULTADO', timestamp: '2026-12-14T15:00:01Z', detalhes: {} },
+      {
+        tipo: 'DECISAO_AGENTE',
+        timestamp: '2026-12-14T15:00:02Z',
+        detalhes: { ferramenta: 'comprar_cupom_loja' },
+      },
       {
         tipo: 'PAGAMENTO_CONFIRMADO',
         timestamp: '2026-12-14T15:00:03Z',
         detalhes: {
           valorAtomico: '30000',
-          recurso: '/loja/cupons/aplicaveis',
+          fornecedorId: 'loja-cupons',
           txHash: '0xfb89bfe80d2721d68d76be78a0efdfc0bf11d13e6f8b9f7931c4334021e15953',
         },
       },
@@ -93,11 +100,37 @@ const TAREFAS_INICIAIS: DetalhesTarefaWeb[] = [
         timestamp: '2026-12-14T15:00:06Z',
         detalhes: {
           valorAtomico: '20000',
-          recurso: '/entregas/cotacoes',
+          fornecedorId: 'entregas-cotacoes',
           txHash: '0x2a14c5f981d3802a741c2f7b16a3f4a1994e91f10622d846c0aa9c49f8341201',
         },
       },
-      { tipo: 'TAREFA_CONCLUIDA', timestamp: '2026-12-14T15:00:08Z', detalhes: {} },
+      {
+        tipo: 'DECISAO_AGENTE',
+        timestamp: '2026-12-14T15:00:07Z',
+        detalhes: {
+          ferramenta: 'calcular_preco_final',
+          entrada: {
+            loja: 'loja-a',
+            subtotalCentavos: 20000,
+            descontoCentavos: 0,
+            freteCentavos: 0,
+          },
+        },
+      },
+      {
+        tipo: 'DECISAO_AGENTE',
+        timestamp: '2026-12-14T15:00:07Z',
+        detalhes: {
+          ferramenta: 'calcular_preco_final',
+          entrada: {
+            loja: 'loja-b',
+            subtotalCentavos: 20000,
+            descontoCentavos: 2000,
+            freteCentavos: 2800,
+          },
+        },
+      },
+      { tipo: 'RESPOSTA_FINAL', timestamp: '2026-12-14T15:00:08Z', detalhes: {} },
     ],
   },
   {
@@ -121,20 +154,16 @@ const TAREFAS_INICIAIS: DetalhesTarefaWeb[] = [
         timestamp: '2026-12-14T14:50:02Z',
         detalhes: {
           valorAtomico: '30000',
-          recurso: '/loja/cupons/aplicaveis',
+          fornecedorId: 'loja-cupons',
           txHash: '0xfb89bfe80d2721d68d76be78a0efdfc0bf11d13e6f8b9f7931c4334021e15953',
         },
       },
       {
         tipo: 'PAGAMENTO_BLOQUEADO',
         timestamp: '2026-12-14T14:50:04Z',
-        detalhes: {
-          motivo: 'TETO_INSUFICIENTE',
-          valorAtomico: '20000',
-          recurso: '/entregas/cotacoes',
-        },
+        detalhes: { motivo: 'TETO_INSUFICIENTE', valorAtomico: '20000' },
       },
-      { tipo: 'TAREFA_CONCLUIDA', timestamp: '2026-12-14T14:50:05Z', detalhes: {} },
+      { tipo: 'RESPOSTA_FINAL', timestamp: '2026-12-14T14:50:05Z', detalhes: {} },
     ],
   },
   {
@@ -153,12 +182,11 @@ const TAREFAS_INICIAIS: DetalhesTarefaWeb[] = [
       'Para o `mouse-m3` (oferta relâmpago sem cupom), o catálogo gratuito já mostra que a **Loja Cometa** tem o menor preço (**R$ 89,00**) com frete grátis para SP. Gasto em USDC: `0 USDC`.',
     eventos: [
       { tipo: 'TAREFA_CRIADA', timestamp: '2026-12-14T14:40:00Z', detalhes: {} },
-      { tipo: 'TAREFA_CONCLUIDA', timestamp: '2026-12-14T14:40:02Z', detalhes: {} },
+      { tipo: 'CATALOGO_CONSULTADO', timestamp: '2026-12-14T14:40:01Z', detalhes: {} },
+      { tipo: 'RESPOSTA_FINAL', timestamp: '2026-12-14T14:40:02Z', detalhes: {} },
     ],
   },
 ];
-
-import type { ConfigRuntime } from './config.js';
 
 export function criarAmbienteMockDev(): {
   configRuntime: ConfigRuntime;
@@ -168,6 +196,7 @@ export function criarAmbienteMockDev(): {
 } {
   let logado = true;
   const tarefas = new Map<string, DetalhesTarefaWeb>(TAREFAS_INICIAIS.map((t) => [t.tarefaId, t]));
+  const consultasPorId = new Map<string, number>();
 
   const config: ConfigBackend = {
     tetoPadraoUsdc: '0.05',
@@ -197,26 +226,54 @@ export function criarAmbienteMockDev(): {
     criarTarefa: (pedido, tetoUsdc = config.tetoPadraoUsdc) => {
       const id = `demo-${String(tarefas.size + 1)}`;
       const agora = new Date().toISOString();
-      const base = TAREFAS_INICIAIS[0];
-      if (!base) {
-        return Promise.reject(new Error('Sem tarefa base'));
-      }
-      const nova: DetalhesTarefaWeb = {
-        ...base,
+      const emExecucao: DetalhesTarefaWeb = {
         tarefaId: id,
         pedido,
+        status: 'EXECUTANDO',
         tetoUsdc,
+        gastoUsdc: '0.03',
+        tetoAtomico: '50000',
+        gastoAtomico: '30000',
+        reservadoAtomico: '20000',
+        disponivelAtomico: '0',
         criadoEm: agora,
         atualizadoEm: agora,
+        eventos: [
+          { tipo: 'TAREFA_CRIADA', timestamp: agora, detalhes: {} },
+          { tipo: 'CATALOGO_CONSULTADO', timestamp: agora, detalhes: {} },
+          {
+            tipo: 'PAGAMENTO_AUTORIZADO',
+            timestamp: agora,
+            detalhes: { fornecedorId: 'entregas-cotacoes', valorAtomico: '20000' },
+          },
+        ],
       };
-      tarefas.set(id, nova);
-      return Promise.resolve({ tarefaId: id, status: 'PENDENTE', tetoUsdc });
+      tarefas.set(id, emExecucao);
+      consultasPorId.set(id, 0);
+      return Promise.resolve({ tarefaId: id, status: 'EXECUTANDO', tetoUsdc });
     },
     listarTarefas: (): Promise<ResumoTarefaWeb[]> => Promise.resolve([...tarefas.values()]),
     buscarTarefa: (tarefaId) => {
       const t = tarefas.get(tarefaId);
       if (!t) {
         return Promise.reject(new Error(`Tarefa ${tarefaId} não encontrada`));
+      }
+      const n = (consultasPorId.get(tarefaId) ?? 1) + 1;
+      consultasPorId.set(tarefaId, n);
+      if (t.status === 'EXECUTANDO' && n >= 2) {
+        const base = TAREFAS_INICIAIS[0];
+        if (!base) {
+          return Promise.resolve(t);
+        }
+        const concluida: DetalhesTarefaWeb = {
+          ...base,
+          tarefaId: t.tarefaId,
+          pedido: t.pedido,
+          tetoUsdc: t.tetoUsdc,
+          status: 'CONCLUIDA',
+        };
+        tarefas.set(tarefaId, concluida);
+        return Promise.resolve(concluida);
       }
       return Promise.resolve(t);
     },
