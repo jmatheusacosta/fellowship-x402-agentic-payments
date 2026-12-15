@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { criarClienteApi, type ClienteApi, type ConfigBackend, ErroNaoAutorizado } from './api.js';
 import { configurarAmplify, servicoAuthCognito, type ServicoAuth } from './auth.js';
 import { CabecalhoSmartCart, type AbaSmartCart } from './componentes/CabecalhoSmartCart.js';
-import { TelaHistorico, TelaOfertas } from './componentes/TelaHistoricoOfertas.js';
+import { TelaHistorico } from './componentes/TelaHistorico.js';
 import { TelaLogin } from './componentes/TelaLogin.js';
 import { TelaNovaTarefa } from './componentes/TelaNovaTarefa.js';
+import { TelaOfertas } from './componentes/TelaOfertas.js';
 import { TelaTarefa } from './componentes/TelaTarefa.js';
 import { carregarConfigRuntime, type ConfigRuntime } from './config.js';
 import { criarAmbienteMockDev } from './dev-mock.js';
@@ -155,6 +156,9 @@ export function App({
             aoSelecionar={(id) => {
               setTarefaSelecionadaId(id);
               setAba('tarefa');
+            }}
+            aoCriarNova={() => {
+              setAba('nova');
             }}
           />
         )}
