@@ -61,6 +61,7 @@ export interface OfertaSellerPublica {
   readonly cobertura: string;
   readonly atualizacao: string;
   readonly util?: string;
+  readonly payTo?: string;
 }
 
 export interface ClienteApi {
