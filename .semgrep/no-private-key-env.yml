@@ -1,0 +1,18 @@
+# Regra específica do projeto: a carteira do buyer usa AWS KMS; nunca ler chave privada de env.
+rules:
+  - id: no-private-key-env
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Proibido ler chave privada de variável de ambiente ou passá-la para privateKeyToAccount.
+      Use o signer AWS KMS em produção ou generatePrivateKey() em memória nos testes.
+    metadata:
+      category: security
+      cwe: 'CWE-798: Use of Hard-coded Credentials'
+    pattern-either:
+      - pattern: privateKeyToAccount(process.env.$VAR)
+      - patterns:
+          - pattern: process.env.$KEY
+          - metavariable-regex:
+              metavariable: $KEY
+              regex: ^(PRIVATE_KEY|.*_PRIVATE_KEY)$

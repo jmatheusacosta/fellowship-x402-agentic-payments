@@ -1,0 +1,21 @@
+node_modules/
+coverage/
+dist/
+*.tsbuildinfo
+.vite/
+packages/web/dist/
+packages/web/public/config.json
+cdk.out/
+.cdk.staging/
+*.sarif
+.env
+.env.*
+!.env.example
+config/local.config.json
+*.local.*
+.DS_Store
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
