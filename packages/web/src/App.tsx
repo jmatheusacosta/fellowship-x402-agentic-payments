@@ -141,7 +141,13 @@ export function App({
           />
         )}
         {aba === 'tarefa' && tarefaSelecionadaId && (
-          <TelaTarefa api={api} tarefaId={tarefaSelecionadaId} />
+          <TelaTarefa
+            api={api}
+            tarefaId={tarefaSelecionadaId}
+            aoNovaConsulta={() => {
+              setAba('nova');
+            }}
+          />
         )}
         {aba === 'historico' && (
           <TelaHistorico

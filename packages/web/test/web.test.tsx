@@ -6,6 +6,7 @@ import { App } from '../src/App.js';
 import { criarClienteApi, ErroApi, ErroNaoAutorizado, type ClienteApi } from '../src/api.js';
 import { configurarAmplify, servicoAuthCognito, type ServicoAuth } from '../src/auth.js';
 import { carregarConfigRuntime } from '../src/config.js';
+import { BarraOrcamento } from '../src/componentes/BarraOrcamento.js';
 import { CabecalhoSmartCart } from '../src/componentes/CabecalhoSmartCart.js';
 import { TelaHistorico, TelaOfertas } from '../src/componentes/TelaHistoricoOfertas.js';
 import { TelaLogin } from '../src/componentes/TelaLogin.js';
@@ -259,11 +260,49 @@ describe('TelaTarefa', () => {
     render(<TelaTarefa api={api} tarefaId="tarefa-abc-123" />);
 
     expect(await screen.findByText(/Pagamento bloqueado: TETO_INSUFICIENTE/i)).toBeInTheDocument();
+    expect(screen.getByText(/bloqueado antes da assinatura KMS/i)).toBeInTheDocument();
     const linkTx = screen.getByRole('link', { name: /Ver transação na Base Sepolia/i });
     expect(linkTx).toHaveAttribute('href', 'https://sepolia.basescan.org/tx/0xabc123456789');
+    expect(screen.getByText(/Recomendação SmartCart/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Resultado' })).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.getByText(/Loja A/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Loja A/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('preenche cenários rápidos C2/C3 e renderiza BarraOrcamento com reservado', () => {
+    const api = { criarTarefa: vi.fn() } as unknown as ClienteApi;
+    render(
+      <TelaNovaTarefa
+        api={api}
+        config={{
+          tetoPadraoUsdc: '0.05',
+          tetoMaximoUsdc: '0.10',
+          rede: 'eip155:84532',
+          sellerUrl: 'https://seller.teste',
+        }}
+        aoCriarTarefa={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /C2 · Teste de teto insuficiente/i }));
+    const inputTeto = screen.getByLabelText(/Teto de gasto por tarefa/i);
+    expect(inputTeto).toHaveValue('0.03');
+
+    fireEvent.click(screen.getByRole('button', { name: /C3 · Dados gratuitos bastam/i }));
+    expect(screen.getByLabelText(/O que você deseja comparar e comprar/i)).toHaveValue(
+      'Qual loja vende o mouse-m3 mais barato com entrega para o CEP 01310-100?',
+    );
+
+    render(
+      <BarraOrcamento
+        tetoAtomico="50000"
+        gastoAtomico="20000"
+        reservadoAtomico="20000"
+        disponivelAtomico="10000"
+      />,
+    );
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '80');
+    expect(screen.getByText('Próximo do limite')).toBeInTheDocument();
   });
 });
 
@@ -388,6 +427,11 @@ describe('App (fluxo de login e sessão)', () => {
     expect(await screen.findByText(/\/loja\/cupons\/aplicaveis/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
     expect(await screen.findByText(/Acesso exclusivo por convite/i)).toBeInTheDocument();
+
+    const criada = await mock.api.criarTarefa('Teste mock', '0.05');
+    expect(criada.status).toBe('EXECUTANDO');
+    expect((await mock.api.buscarTarefa(criada.tarefaId)).status).toBe('EXECUTANDO');
+    expect((await mock.api.buscarTarefa(criada.tarefaId)).status).toBe('CONCLUIDA');
   });
 });
 
