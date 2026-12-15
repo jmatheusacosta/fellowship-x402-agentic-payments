@@ -8,9 +8,11 @@ import { configurarAmplify, servicoAuthCognito, type ServicoAuth } from '../src/
 import { carregarConfigRuntime } from '../src/config.js';
 import { BarraOrcamento } from '../src/componentes/BarraOrcamento.js';
 import { CabecalhoSmartCart } from '../src/componentes/CabecalhoSmartCart.js';
-import { TelaHistorico, TelaOfertas } from '../src/componentes/TelaHistoricoOfertas.js';
+import { CardRecomendacao } from '../src/componentes/CardRecomendacao.js';
+import { TelaHistorico } from '../src/componentes/TelaHistorico.js';
 import { TelaLogin } from '../src/componentes/TelaLogin.js';
 import { TelaNovaTarefa } from '../src/componentes/TelaNovaTarefa.js';
+import { TelaOfertas } from '../src/componentes/TelaOfertas.js';
 import { TelaTarefa } from '../src/componentes/TelaTarefa.js';
 import { criarAmbienteMockDev } from '../src/dev-mock.js';
 
@@ -269,6 +271,104 @@ describe('TelaTarefa', () => {
     expect(screen.getAllByText(/Loja A/i).length).toBeGreaterThanOrEqual(1);
   });
 
+  it('exibe estado em execução, erro de API e botão Nova consulta em TelaTarefa', async () => {
+    const aoNovaConsulta = vi.fn();
+    const buscarTarefa = vi
+      .fn()
+      .mockResolvedValueOnce({
+        tarefaId: 't-exec-1',
+        pedido: 'Teste em andamento',
+        status: 'EXECUTANDO' as const,
+        tetoUsdc: '0.05',
+        gastoUsdc: '0.03',
+        tetoAtomico: '50000',
+        disponivelAtomico: '0',
+        reservadoAtomico: '20000',
+        gastoAtomico: '30000',
+        criadoEm: '2026-12-14T15:00:00Z',
+        atualizadoEm: '2026-12-14T15:00:02Z',
+        eventos: [
+          {
+            tipo: 'PAGAMENTO_AUTORIZADO',
+            timestamp: '2026-12-14T15:00:01Z',
+            detalhes: { fornecedorId: 'entregas', valorAtomico: '20000' },
+          },
+          {
+            tipo: 'DECISAO_AGENTE',
+            timestamp: '2026-12-14T15:00:02Z',
+            detalhes: { ferramenta: 'comprar_cotacao_frete' },
+          },
+        ],
+      })
+      .mockRejectedValueOnce(new Error('Falha ao consultar tarefa'));
+
+    const api = { buscarTarefa } as unknown as ClienteApi;
+    render(<TelaTarefa api={api} tarefaId="t-exec-1" aoNovaConsulta={aoNovaConsulta} />);
+    expect(
+      await screen.findByText(/Agente em execução — atualizando em tempo real/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Nova consulta/i }));
+    expect(aoNovaConsulta).toHaveBeenCalledTimes(1);
+
+    render(<TelaTarefa api={api} tarefaId="t-exec-err" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao consultar tarefa');
+
+    const semResposta = render(
+      <CardRecomendacao
+        tarefa={{
+          tarefaId: 't-sem-resp',
+          pedido: 'p',
+          status: 'EXECUTANDO',
+          tetoUsdc: '0.05',
+          gastoUsdc: '0',
+          tetoAtomico: '50000',
+          disponivelAtomico: '50000',
+          reservadoAtomico: '0',
+          gastoAtomico: '0',
+          criadoEm: '2026-12-14T15:00:00Z',
+          atualizadoEm: '2026-12-14T15:00:00Z',
+          eventos: [],
+        }}
+      />,
+    );
+    expect(semResposta.container).toBeEmptyDOMElement();
+
+    render(
+      <CardRecomendacao
+        tarefa={{
+          tarefaId: 't-com-calc',
+          pedido: 'p',
+          status: 'CONCLUIDA',
+          tetoUsdc: '0.05',
+          gastoUsdc: '0.05',
+          tetoAtomico: '50000',
+          disponivelAtomico: '0',
+          reservadoAtomico: '0',
+          gastoAtomico: '50000',
+          resposta: 'Loja Aurora vence por R$ 200,00.',
+          criadoEm: '2026-12-14T15:00:00Z',
+          atualizadoEm: '2026-12-14T15:00:05Z',
+          eventos: [
+            {
+              tipo: 'DECISAO_AGENTE',
+              timestamp: '2026-12-14T15:00:04Z',
+              detalhes: {
+                ferramenta: 'calcular_preco_final',
+                entrada: {
+                  loja: 'loja-a',
+                  subtotalCentavos: 20000,
+                  descontoCentavos: 0,
+                  freteCentavos: 0,
+                },
+              },
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText(/Loja Aurora \(A\) · R\$ 200,00/i)).toBeInTheDocument();
+  });
+
   it('preenche cenários rápidos C2/C3 e renderiza BarraOrcamento com reservado', () => {
     const api = { criarTarefa: vi.fn() } as unknown as ClienteApi;
     render(
@@ -307,30 +407,116 @@ describe('TelaTarefa', () => {
 });
 
 describe('TelaOfertas e TelaHistorico', () => {
-  it('exibe tabela de ofertas públicas e lista de histórico', async () => {
-    const api = {
-      listarOfertasSeller: vi.fn(() =>
-        Promise.resolve([
-          {
-            id: 'loja-cupons',
-            metodo: 'POST',
-            caminho: '/loja/cupons/aplicaveis',
-            preco: { usdc: '0.03', atomico: '30000', ativo: '0x036', rede: 'eip155:84532' },
-            cobertura: '3 lojas',
-            atualizacao: 'Tempo real',
-            util: 'Confirmar cupom exato',
-          },
-        ]),
-      ),
-      listarTarefas: vi.fn(() => Promise.resolve([])),
-    } as unknown as ClienteApi;
+  it('exibe cards de ofertas públicas, estado vazio e retry em erro', async () => {
+    const listarOfertasSeller = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Falha de rede no seller'))
+      .mockResolvedValueOnce([
+        {
+          id: 'loja-cupons',
+          metodo: 'POST',
+          caminho: '/loja/cupons/aplicaveis',
+          preco: { usdc: '0.03', atomico: '30000', ativo: '0x036', rede: 'eip155:84532' },
+          cobertura: '3 lojas',
+          atualizacao: 'Tempo real',
+          util: 'Confirmar cupom exato',
+          payTo: '0xe25bF5eD3Ff9b5B2b43aaf64948D2fe3bECbB26F',
+        },
+      ])
+      .mockResolvedValueOnce([]);
+
+    const api = { listarOfertasSeller } as unknown as ClienteApi;
 
     render(<TelaOfertas api={api} />);
-    expect(await screen.findByText('0.03')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falha de rede no seller');
+    fireEvent.click(screen.getByRole('button', { name: /Tentar novamente/i }));
+    expect(await screen.findByText('0.03 USDC')).toBeInTheDocument();
     expect(screen.getByText('Confirmar cupom exato')).toBeInTheDocument();
+    expect(screen.getByText('0xe25b...B26F')).toBeInTheDocument();
 
-    render(<TelaHistorico api={api} aoSelecionar={vi.fn()} />);
-    expect(await screen.findByText(/Nenhuma tarefa executada ainda/i)).toBeInTheDocument();
+    render(<TelaOfertas api={api} />);
+    expect(
+      await screen.findByText(/Nenhuma oferta paga publicada pelo seller/i),
+    ).toBeInTheDocument();
+  });
+
+  it('exibe histórico com resumo, filtros, busca, estado vazio com CTA e retry em erro', async () => {
+    const listarTarefas = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Falha ao buscar histórico'))
+      .mockResolvedValueOnce([
+        {
+          tarefaId: 't-1',
+          pedido: 'Comprar fone-bt-x1 em SP',
+          status: 'CONCLUIDA' as const,
+          tetoUsdc: '0.05',
+          gastoUsdc: '0.05',
+          tetoAtomico: '50000',
+          disponivelAtomico: '0',
+          reservadoAtomico: '0',
+          gastoAtomico: '50000',
+          criadoEm: '2026-12-14T15:00:00Z',
+          atualizadoEm: '2026-12-14T15:00:08Z',
+        },
+        {
+          tarefaId: 't-2',
+          pedido: 'Comprar mouse-m3 barato',
+          status: 'CONCLUIDA' as const,
+          tetoUsdc: '0.05',
+          gastoUsdc: '0',
+          tetoAtomico: '50000',
+          disponivelAtomico: '50000',
+          reservadoAtomico: '0',
+          gastoAtomico: '0',
+          criadoEm: '2026-12-14T14:00:00Z',
+          atualizadoEm: '2026-12-14T14:00:02Z',
+        },
+        {
+          tarefaId: 't-3',
+          pedido: 'Teclado mecânico erro',
+          status: 'FALHOU' as const,
+          tetoUsdc: '0.05',
+          gastoUsdc: '0',
+          tetoAtomico: '50000',
+          disponivelAtomico: '50000',
+          reservadoAtomico: '0',
+          gastoAtomico: '0',
+          criadoEm: '2026-12-14T13:00:00Z',
+          atualizadoEm: '2026-12-14T13:00:02Z',
+        },
+      ])
+      .mockResolvedValueOnce([]);
+
+    const aoSelecionar = vi.fn();
+    const aoCriarNova = vi.fn();
+    const api = { listarTarefas } as unknown as ClienteApi;
+
+    render(<TelaHistorico api={api} aoSelecionar={aoSelecionar} aoCriarNova={aoCriarNova} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao buscar histórico');
+    fireEvent.click(screen.getByRole('button', { name: /Tentar novamente/i }));
+
+    expect(await screen.findByText(/Comprar fone-bt-x1 em SP/i)).toBeInTheDocument();
+    expect(screen.getByText('Gasto zero')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Falhou' }));
+    expect(screen.getByText(/Teclado mecânico erro/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Comprar fone-bt-x1 em SP/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Todas' }));
+    fireEvent.change(screen.getByLabelText(/Buscar no histórico/i), {
+      target: { value: 'inexistente-xyz' },
+    });
+    expect(
+      screen.getByText(/Nenhuma tarefa corresponde aos filtros aplicados/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Limpar filtros/i }));
+    fireEvent.click(screen.getByText(/Comprar fone-bt-x1 em SP/i));
+    expect(aoSelecionar).toHaveBeenCalledWith('t-1');
+
+    render(<TelaHistorico api={api} aoSelecionar={aoSelecionar} aoCriarNova={aoCriarNova} />);
+    const botaoCta = await screen.findByRole('button', { name: /Criar primeira tarefa/i });
+    fireEvent.click(botaoCta);
+    expect(aoCriarNova).toHaveBeenCalledTimes(1);
   });
 });
 

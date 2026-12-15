@@ -7,7 +7,9 @@ export default defineConfig({
     testTimeout: 30_000,
     coverage: {
       provider: 'v8',
-      include: ['packages/*/src/**/*.ts', 'infra/lib/**/*.ts'],
+      include: ['packages/*/src/**/*.ts', 'packages/web/src/**/*.tsx', 'infra/lib/**/*.ts'],
+      // Entrypoint DOM trivial e declarações de tipos do Vite não contêm lógica de negócio testável.
+      exclude: ['packages/web/src/main.tsx', 'packages/web/src/vite-env.d.ts'],
       reporter: ['text', 'lcov'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },

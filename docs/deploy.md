@@ -133,3 +133,38 @@ npx --workspace=@app/infra cdk deploy CarteiraStack -c principalDev=$arnDev --pr
    ```powershell
    npx --workspace=@app/infra cdk deploy CarteiraStack --profile joao_fellowship
    ```
+
+## 7. Frontend SmartCart (`packages/web`): validação local e deploy futuro na AWS
+
+Na conta sandbox atual, o deploy da `WebStack` no CloudFront encontra-se bloqueado pela Service Control Policy (SCP) `p-cwpx03lm` (`cloudfront:CreateOriginAccessControl` e `AWS::CloudFront::ResponseHeadersPolicy`). O bundle gerado por `npm run build -w @app/web` e o template CDK já estão 100% prontos e validados.
+
+### Opção 1 · Modo local apontando para as APIs reais da AWS (recomendado agora)
+
+1. Copie `packages/web/public/config.exemplo.json` para `packages/web/public/config.json` (arquivo ignorado localmente se desejar não versionar) com os outputs reais da `BuyerStack` e `SellerStack`.
+2. Inicie o servidor local do Vite:
+   ```powershell
+   npm run dev -w @app/web
+   ```
+3. Acesse `http://localhost:5173`, faça login com seu usuário convidado do Cognito e execute os cenários diretamente contra a AWS.
+
+### Opção 2 · Modo demonstração local (dados simulados, sem login AWS)
+
+```powershell
+npm run dev:mock -w @app/web
+```
+
+Exibe um banner explícito de modo demonstração no topo e utiliza dados simulados em memória (`import.meta.env.DEV && import.meta.env.MODE === 'mock'`), sendo removido automaticamente da build de produção.
+
+### Opção 3 · Deploy futuro da `WebStack` (quando o CloudFront estiver liberado)
+
+```powershell
+npm run build -w @app/web
+npx --workspace=@app/infra cdk deploy WebStack `
+  -c buyerApiUrl=https://mudfi2zxy7.execute-api.us-east-1.amazonaws.com `
+  -c userPoolId=us-east-1_oszBUnJm0 `
+  -c userPoolClientId=rgh3lf6kjlv5q1h4sgt0gcvn1 `
+  -c sellerApiUrl=https://eq7ubo4lnk.execute-api.us-east-1.amazonaws.com `
+  --profile joao_fellowship
+```
+
+Em seguida, adicione a `WebUrl` retornada pelo CloudFront em `corsOrigins` da `BuyerStack`.
