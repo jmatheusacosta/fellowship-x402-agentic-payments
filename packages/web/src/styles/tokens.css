@@ -1,0 +1,53 @@
+:root {
+  /* Superfícies e neutros */
+  --cor-fundo: #f8fafc;
+  --cor-fundo-secundario: #f1f5f9;
+  --cor-superficie: #ffffff;
+  --cor-borda: #e2e8f0;
+  --cor-borda-forte: #cbd5e1;
+
+  /* Tipografia */
+  --cor-texto: #0f172a;
+  --cor-texto-secundario: #475569;
+  --cor-texto-suave: #64748b;
+
+  /* Marca SmartCart (Índigo + Esmeralda fintech) */
+  --cor-marca: #4f46e5;
+  --cor-marca-hover: #4338ca;
+  --cor-marca-suave: #eef2ff;
+  --cor-marca-borda: #c7d2fe;
+
+  /* Estados semânticos (WCAG AA) */
+  --cor-sucesso: #047857;
+  --cor-sucesso-fundo: #ecfdf5;
+  --cor-sucesso-borda: #a7f3d0;
+
+  --cor-aviso: #b45309;
+  --cor-aviso-fundo: #fffbeb;
+  --cor-aviso-borda: #fde68a;
+
+  --cor-erro: #b91c1c;
+  --cor-erro-fundo: #fef2f2;
+  --cor-erro-borda: #fecaca;
+
+  --cor-neutro: #334155;
+  --cor-neutro-fundo: #f1f5f9;
+  --cor-neutro-borda: #cbd5e1;
+
+  /* Tipografia e escala */
+  --fonte-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --fonte-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Raios e sombras */
+  --raio-sm: 6px;
+  --raio-md: 10px;
+  --raio-lg: 14px;
+  --raio-pill: 999px;
+
+  --sombra-sm: 0 1px 2px rgb(15 23 42 / 0.05);
+  --sombra-md: 0 4px 14px rgb(15 23 42 / 0.07);
+
+  /* Espaçamento e layout */
+  --largura-maxima: 1040px;
+  --transicao-rapida: 140ms ease;
+}
