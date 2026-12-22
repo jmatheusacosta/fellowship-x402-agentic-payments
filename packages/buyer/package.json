@@ -17,7 +17,7 @@
     "@aws-sdk/client-kms": "3.1189.0",
     "@aws-sdk/client-lambda": "3.1189.0",
     "@aws-sdk/client-sts": "3.1189.0",
-    "@hono/aws-lambda": "1.0.2",
+    "@hono/aws-lambda": "1.0.3",
     "@x402/core": "2.33.0",
     "@x402/evm": "2.33.0",
     "@x402/fetch": "2.34.0",
